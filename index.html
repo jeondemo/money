@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>성과상여금 평가표</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=1207-5">
 </head>
 <body>
 <div id="app"></div>
 <div id="toast" role="status"></div>
-<script src="common.js"></script>
+<script src="common.js?v=1207-5"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusT') || '', me = null, e = {}, cfg = DEFAULT_CFG, bad = [], timer = 0, saving = Promise.resolve(), saveFail = false, replies = {}, busy = false, infoEdit = false, helpOpen = new Set();
@@ -63,7 +63,8 @@ function draw() {
     const h = isHalf(r.k, v);
     return `<div class="row" style="width:100%;gap:8px">${box(`data-hf="${r.k}" data-f="hf:${r.k}"`, r.k === 'job' ? '한 학기만 맡았습니다 (학기마다 보직이 다름)' : '한 학기만 맡았습니다', h, on)}${r.k === 'job' && h ? `<div class="row" style="width:100%;gap:8px"><span>1학기 <b>${esc(optVal('job', v))}</b>, 2학기는</span>${r.o.filter(o => o[0] !== optVal('job', v)).map(o => `<button type="button" class="opt" data-f="j2:${o[0]}" data-j2="${o[0]}" aria-pressed="${jobs(e)[1] === o[0]}" ${on ? '' : 'disabled'}>${o[1]}</button>`).join('')}</div>` : ''}</div>`;
   };
-  const help = i => `<details class="help" data-help="${i}" ${helpOpen.has(i) ? 'open' : ''}><summary>상세 설명</summary><ul>${String((cfg.help || [])[i] || '').split('\n').filter(x => x.trim()).map(x => { const n = x.indexOf(':'); return `<li>${n > 0 ? `<b>${esc(x.slice(0, n))}</b> ${esc(x.slice(n + 1).trim())}` : esc(x)}</li>`; }).join('')}</ul></details>`;
+  const helpBtn = i => `<button type="button" class="hbtn" data-f="help:${i}" data-help="${i}" aria-expanded="${helpOpen.has(i)}" aria-controls="help-${i}">상세 설명 <span aria-hidden="true">${helpOpen.has(i) ? '▲' : '▼'}</span></button>`;
+  const help = i => helpOpen.has(i) ? `<ul class="help" id="help-${i}">${String((cfg.help || [])[i] || '').split('\n').filter(x => x.trim()).map(x => { const n = x.indexOf(':'); return `<li>${n > 0 ? `<b>${esc(x.slice(0, n))}</b> ${esc(x.slice(n + 1).trim())}` : esc(x)}</li>`; }).join('')}</ul>` : '';
   const ask = k => asks().find(x => x.key === k);
   const q = r => {
     const a = ask(r.k), on = can(r.k), v = e[r.k];
@@ -78,12 +79,12 @@ function draw() {
   app.innerHTML = `<header><strong>성과상여금 평가표</strong><span class="r">${esc(me.name)} 선생님</span><button data-a="out">나가기</button></header>
   <main>${testBar()}<div class="row"><div class="grow"><h1>${head[0]}</h1><p class="sub" style="margin-top:6px">${head[1]}</p></div><span>생년월일 <b>${esc(me.info.birth)}</b> · 과목 <b>${esc(me.info.subj)}</b></span>${['제출', '완료'].includes(st) ? '' : '<button data-a="info">고치기</button>'}</div>
   ${hidden.map(a => `<p class="msg"><b>담당자:</b> ${esc(a.msg)}</p>`).join('')}
-  <div class="two"><div class="big">${rows.some(r => ask(r.k)) ? `<section class="card sec"><h2>고칠 항목</h2>${rows.filter(r => ask(r.k)).map(q).join('')}</section>` : ''}${AREA.map((t, i) => `<section class="card sec"><h2><span>${t} <span class="sub small">${i === 3 ? 10 : 30}점</span></span><span class="sum"><span class="small">합계</span> <span data-s="${i}"></span></span></h2>${help(i)}${autoRows(i) + rows.filter(r => r.a === i && !ask(r.k)).map(q).join('') || `<p class="pad sub" style="border-top:1px solid #e1e8ea">${e.job ? (rows.some(r => r.a === i) ? '위의 고칠 항목에 있습니다.' : '입력할 내용이 없습니다.') : '보직을 먼저 골라 주세요.'}</p>`}</section>`).join('')}
+  <div class="two"><div class="big">${rows.some(r => ask(r.k)) ? `<section class="card sec"><h2>고칠 항목</h2>${rows.filter(r => ask(r.k)).map(q).join('')}</section>` : ''}${AREA.map((t, i) => `<section class="card sec"><h2><span>${t} <span class="sub small">${i === 3 ? 10 : 30}점</span>${helpBtn(i)}</span><span class="sum"><span class="small">합계</span> <span data-s="${i}"></span></span></h2>${help(i)}${autoRows(i) + rows.filter(r => r.a === i && !ask(r.k)).map(q).join('') || `<p class="pad sub" style="border-top:1px solid #e1e8ea">${e.job ? (rows.some(r => r.a === i) ? '위의 고칠 항목에 있습니다.' : '입력할 내용이 없습니다.') : '보직을 먼저 골라 주세요.'}</p>`}</section>`).join('')}
   <label class="card pad"><b>담당자에게 남길 말</b> <span class="sub small">(선택)</span><textarea rows="2" maxlength="1000" data-f="memo" style="margin-top:8px" ${can('memo') ? '' : 'disabled'}>${esc(e.memo)}</textarea></label></div>
   <aside class="side card pad"><span>내 총점</span><div class="total" data-s="t"></div>${AREA.map((t, i) => `<div class="kv"><span>${t}</span><b data-s="${i}"></b></div>`).join('')}
   ${me.adj ? `<p class="small" style="margin-top:12px">담당자 조정 ${me.adj.v > 0 ? '+' : ''}${esc(me.adj.v)}점: ${esc(me.adj.why)}</p>` : ''}
   <div style="display:grid;gap:10px;margin-top:20px">${st === '제출' ? (me.req ? '' : '<button data-a="recall">제출 취소하고 고치기</button>') : st === '완료' || (st !== '수정요청' && closed()) ? '' : `<button class="main" data-a="submit">${st === '수정요청' ? '다시 제출하기' : '제출하기'}</button>`}</div>
-  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p></aside></div></main>`;
+  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p><p class="small sub" style="margin-top:6px">버전 1207-5</p></aside></div></main>`;
   sums();
   if (focus) { const f = $(`[data-f="${focus}"]`); if (f) f.focus({ preventScroll: true }); }
 }
@@ -131,6 +132,7 @@ app.addEventListener('input', ev => {
 });
 app.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b || !me || busy) return;
+  if (b.dataset.help) { const i = Number(b.dataset.help); helpOpen.has(i) ? helpOpen.delete(i) : helpOpen.add(i); draw(); const x = document.getElementById('help-' + i); if (x) x.classList.add('drop'); return; }
   if (b.dataset.j2) { e.job = optVal('job', e.job) + '>' + b.dataset.j2; edited('job'); draw(); return; }
   if (b.dataset.k || b.dataset.none || b.dataset.span) { const m = skipped(b); if (m.length) return need(m); }
   if (b.dataset.none) { e[b.dataset.none] = []; edited(b.dataset.none); draw(); return; }
@@ -153,7 +155,6 @@ app.addEventListener('click', ev => {
     once(async () => { clearTimeout(timer); await saving; const d = await api('submit', { entry: e, replies, rev: me.rev }, token); take(d); scrollTo(0, 0); toast('제출했습니다.'); });
   }
 });
-app.addEventListener('toggle', ev => { const d = ev.target; if (d.dataset.help && d.isConnected) helpOpen[d.open ? 'add' : 'delete'](Number(d.dataset.help)); }, true);
 addEventListener('beforeunload', ev => { if (me && saveFail) ev.preventDefault(); });
 token ? load().catch(x => { login(); if (x.message.includes('비밀번호를 바꿔')) change(); else if (x.code !== 'AUTH') toast(x.message); }) : login();
 </script>
