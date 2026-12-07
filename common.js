@@ -8,8 +8,10 @@ const DEFAULT_CFG = {
   hourBase: 21, hourMax: 5, baseLead: 12, baseCareer: 10, multi: [0, 0.8, 1.2], chang: 0.25, open: [1, 0.5, 0.3],
   life: { 담임: 29.5, 부장: 27.5, 비담임: 27.5 }, att: [0.5, 0.4, 0.3],
   pro: 6, res: [0, 0.5, 1, 1], plc: [0, 0.2, 0.6, 1], tr: [0, 0.25, 0.5, 0.75, 1], aw: [0, 0.2, 0.5, 1],
-  quota: { 정규: [10, 16], 기간제: [2, 2] }
+  ratio: [30, 50, 20], health: '격년', diff: 50
 };
+const SUBJ = ['국어', '도덕', '사회', '수학', '과학', '기술가정', '체육', '음악', '미술', '외국어', '기타', '특수교사', '보건교사', '영양교사', '사서교사', '전문상담교사'];
+const SUBJ_HELP = { 외국어: '외국어 (영어·제2외국어·한문)', 기타: '기타 (진로 등)' };
 const HARD = ['고사계', '수업계', '교육과정기획·고교학점제', '지필원안지·수행평가·평가계획'];
 const OPEN = ['관내 공개', '교내 수업연구', '수업 컨설팅 요청'];
 const AREA = ['담당업무면', '학습지도면', '생활지도면', '전문성 개발면'];
@@ -17,6 +19,14 @@ const R4 = x => Math.round((x + Number.EPSILON) * 1e4) / 1e4;
 const fmt = x => { const s = R4(x).toFixed(3); return s.endsWith('0') ? s.slice(0, -1) : s; };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const mergeCfg = c => ({ ...DEFAULT_CFG, ...(c || {}) });
+function quota(n, ratio) {
+  const x = ratio.map(r => n * r), q = x.map(v => Math.floor(v / 100)), left = n - q.reduce((a, b) => a + b, 0);
+  x.map((v, i) => [v % 100, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).slice(0, left).forEach(v => q[v[1]]++);
+  return q;
+}
+const fixedHealth = (p, cfg) => p.kind === '보건' && cfg.health !== '점수';
+const aimOf = p => (p.info && p.info.aim) || '';
+const subjOf = p => (p.info && p.info.subj) || (p.kind === '보건' ? '보건교사' : '');
 const healthGrade = year => year % 2 === 0 ? 'A' : 'B';
 
 function rowsFor(e, cfg) {
@@ -30,7 +40,7 @@ function rowsFor(e, cfg) {
   one(0, 'club', '동아리·계발활동', '한 학기 ' + cfg.club + '점', [['없음', '없음'], ['1학기', '1학기만'], ['2학기', '2학기만'], ['1년', '1년']]);
   if (cfg.autoJobs.includes(j)) one(0, 'auto', '자율동아리·소인수강좌', '1개당 ' + cfg.auto + '점, 최대 ' + cfg.autoMax + '점', [0, 1, 2, 3, 4, 5].map(x => [x, x === 5 ? '5개 이상' : x + '개']));
   L.push({ a: 1, k: 'h1', t: '1학기 주당 시수', h: '평균 ' + cfg.avg + '시간 기준', type: 'num' }, { a: 1, k: 'h2', t: '2학기 주당 시수', h: '1시간마다 1점, 최대 +' + cfg.hourMax, type: 'num' });
-  one(1, 'base', '시수 기준', '교무부장은 자동으로 ' + cfg.baseLead + '시간', [['', '일반'], ['진로', '진로교사 (' + cfg.baseCareer + '시간)'], ['사서', '사서교사 (평균 부여)']]);
+  one(1, 'base', '시수 기준', '교무부장은 자동으로 ' + cfg.baseLead + '시간', [['', '일반'], ['진로', '진로교사 (' + cfg.baseCareer + '시간)'], ['사서', '사서·보건교사 (평균 부여)']]);
   [1, 2].forEach(s => one(1, 'm' + s, '다교과 지도 ' + s + '학기', s === 1 ? '진독·진논·논술 제외' : '1년 기준 2과목 ' + cfg.multi[1] + ', 3과목 ' + cfg.multi[2], [[0, '1과목'], [1, '2과목'], [2, '3과목 이상']]));
   L.push({ a: 1, k: 'subj', t: '지도 과목명', h: '2과목 이상이면 모두 적기', type: 'text' });
   [1, 2].forEach(s => one(1, 'c' + s, '진로창체 ' + s + '학기', '주당 시간, 1년 평균 1시간에 ' + cfg.chang + '점', [0, 1, 2, 3, 4].map(x => [x, x + '시간'])));
@@ -87,12 +97,13 @@ function score(e, cfg, adj) {
 }
 function rank(people, cfg, kind, vote) {
   vote = vote || {};
-  const L = people.filter(x => x.kind === kind).map(x => ({ ...x, s: score(x.entry, cfg, x.adj) }));
-  const health = kind === '정규' ? people.filter(x => x.kind === '보건') : [];
+  const pool = people.filter(x => (x.kind === '보건' ? '정규' : x.kind) === kind && aimOf(x) !== '제외');
+  const low = pool.filter(x => aimOf(x) === '미지급'), health = pool.filter(x => !low.includes(x) && fixedHealth(x, cfg));
+  const L = pool.filter(x => !low.includes(x) && !health.includes(x)).map(x => ({ ...x, s: score(x.entry, cfg, x.adj) }));
   const key = x => [x.s.total, x.s.area[1], x.s.area[0], x.s.area[3]];
   const cmp = (a, b) => { const A = key(a), B = key(b); for (let i = 0; i < 4; i++) if (A[i] !== B[i]) return B[i] - A[i]; return 0; };
   L.sort((a, b) => cmp(a, b) || (vote[a.id] || 99) - (vote[b.id] || 99) || a.name.localeCompare(b.name, 'ko'));
-  const hg = healthGrade(cfg.year), [S, A] = cfg.quota[kind], nS = S, nA = Math.max(0, A - (hg === 'A' ? health.length : 0));
+  const hg = healthGrade(cfg.year), [S, A] = quota(pool.length, cfg.ratio), nS = S, nA = Math.max(0, A - (hg === 'A' ? health.length : 0));
   L.forEach((x, i) => {
     x.rank = i + 1; x.grade = i < nS ? 'S' : i < nS + nA ? 'A' : 'B'; x.note = '';
     if (i && L[i - 1].s.total === x.s.total) {
@@ -103,7 +114,7 @@ function rank(people, cfg, kind, vote) {
   const ties = [nS, nS + nA].filter(c => c > 0 && c < L.length && cmp(L[c - 1], L[c]) === 0).map(c => L.filter(x => cmp(x, L[c]) === 0))
     .filter(g => new Set(g.map(x => vote[x.id])).size < g.length || g.some(x => !vote[x.id]));
   const tiesAll = [nS, nS + nA].filter(c => c > 0 && c < L.length && cmp(L[c - 1], L[c]) === 0).map(c => L.filter(x => cmp(x, L[c]) === 0));
-  return { list: L, health: health.map(x => ({ ...x, grade: hg })), ties, tiesAll, n: L.length + health.length };
+  return { list: L, health: health.map(x => ({ ...x, grade: hg })), low: low.map(x => ({ ...x, grade: 'B' })), ties, tiesAll, n: pool.length, q: quota(pool.length, cfg.ratio) };
 }
 async function api(action, data, token) {
   if (!/^https?:/.test(API_URL)) throw new Error('common.js 첫 줄에 웹앱 주소를 넣어 주세요.');
@@ -113,4 +124,4 @@ async function api(action, data, token) {
   if (!r.ok) { const e = new Error(r.error); e.code = r.code; throw e; }
   return r.data;
 }
-if (typeof module !== 'undefined') module.exports = { DEFAULT_CFG, score, rank, rowsFor, missing, blank };
+if (typeof module !== 'undefined') module.exports = { quota, DEFAULT_CFG, score, rank, rowsFor, missing, blank };
