@@ -8,14 +8,16 @@
 <link rel="icon" type="image/png" href="admin-icon-192.png">
 <link rel="manifest" href="admin.webmanifest">
 <meta name="theme-color" content="#0b3f4a">
-<link rel="stylesheet" href="style.css?v=1207-9">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="style.css?v=1208-2">
 </head>
 <body>
 <div id="app"></div>
 <div id="print"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1207-9"></script>
-<script src="xlsx.js?v=1207-9"></script>
+<script src="common.js?v=1208-2"></script>
+<script src="xlsx.js?v=1208-2"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusA') || '', P = [], cfg = DEFAULT_CFG, tab = 'home', filter = '', cur = '', flags = {}, pins = null, logs = null, busy = false, cfgTab = 'base', hd = null;
@@ -64,7 +66,7 @@ function checks() {
 }
 function draw() {
   const wait = writers().filter(p => p.status === '제출').length;
-  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1207-9</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main>`;
+  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1208-2</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main>`;
 }
 const VIEW = {
   home() {
@@ -147,7 +149,13 @@ const VIEW = {
   }
 };
 const person = () => P.find(p => p.id === cur);
-const printIt = h => { const x = document.getElementById('print'); x.className = demo ? 'demo' : ''; x.innerHTML = h; print(); };
+const printIt = h => { const x = document.getElementById('print'); x.className = demo ? 'demo' : ''; x.innerHTML = h; fitPages(x); if (!x.querySelector('.a4')) return print(); Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 3000))]).then(() => { fitPages(x); print(); }); };
+function fitPages(x) {
+  x.style.cssText = 'display:block;position:absolute;left:0;top:0;visibility:hidden';
+  x.querySelectorAll('.a4').forEach(p => { const f = p.firstElementChild; f.className = 'fit'; f.style.zoom = ''; const c = getComputedStyle(p), room = p.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom); for (let z = 1; f.getBoundingClientRect().height > room && z > 0.6; z -= 0.02) f.style.zoom = z.toFixed(2); if (!f.style.zoom) f.className = 'fit full'; });
+  void x.offsetHeight;
+  x.style.cssText = '';
+}
 const ranked = () => ['정규', '기간제'].flatMap(k => { const r = rank(P, cfg, k, vote); return [...r.list, ...r.health]; });
 const save = (sheets, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(makeXlsx(sheets)); a.download = (demo ? '가상자료_' : '') + name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 const copy = (names, what) => names.length ? navigator.clipboard.writeText(names.join(', ')).then(() => toast(what + ' ' + names.length + '명을 복사했습니다.'), () => toast(names.join(', '))) : toast(what + '가 없습니다.');
@@ -221,7 +229,7 @@ function printMid(ids) {
   if (demo) { cfg = { ...cfg, due }; draw(); return printA4(ids, true); }
   once(async () => { if (due !== cfg.due) await call('adminConfig', { cfg: { ...cfg, due } }); printA4(ids, true); });
 }
-const printA4 = (ids, mid) => printIt('<style>@page{size:A4;margin:11mm 12mm}</style>' + a4Pages(ids, mid));
+const printA4 = (ids, mid) => printIt('<style>@page{size:A4;margin:0}</style>' + a4Pages(ids, mid));
 function finalData() {
   const R = {}, info = {};
   ['정규', '기간제'].forEach(k => {
@@ -233,25 +241,25 @@ function finalData() {
   return { R, info };
 }
 function a4Pages(ids, mid) {
-  const { R, info } = mid ? { R: Object.fromEntries(P.map(p => [p.id, { ...p, s: sc(p) }])), info: {} } : finalData(), g = cfg, f = x => String(R4(x || 0)), life = Object.entries(g.life).map(x => x.join(' ')).join(', ');
+  const { R, info } = mid ? { R: Object.fromEntries(P.map(p => [p.id, { ...p, s: sc(p) }])), info: {} } : finalData(), g = cfg, f = x => String(R4(x || 0)), pt = x => { const v = R4(x || 0); return Math.abs(v * 100 - Math.round(v * 100)) < 1e-6 ? v.toFixed(2) : String(v); }, life = Object.entries(g.life).map(x => x.join(' ')).join(', ');
   return P.filter(p => R[p.id] && (!ids || ids.includes(p.id))).map(p => {
-    const x = R[p.id], k = x.kind === '기간제' ? '기간제' : '정규', top = `<div class="top"><div><p class="yr">${g.year}학년도분 성과상여금 ${mid ? '중간' : '최종'} 확인표</p><p class="who"><b>${esc(x.name)}</b> 선생님</p><p class="yr">${[subjOf(x), x.s && jobText(x.entry)].filter(Boolean).map(esc).join(' · ')}</p></div>${x.s ? `<div class="bx"><span>총점</span><b>${fmt(x.s.total)}</b></div>` : ''}${mid ? '' : `<div class="bx gr"><span>등급</span><b>${x.grade}</b></div>`}</div>`;
-    const foot = mid ? `<div class="ft rp"><p class="due">이의 신청: ${esc(g.due)}까지</p><p>등급을 정하기 전에 입력 내용과 점수를 확인하는 자료입니다. 다른 점이 있는 분만 아래에 적어 교감 선생님에게 내 주세요. <b>기간 안에 이의 신청이 없으면 이 내용으로 확정합니다.</b></p><p class="ln">이의 있는 항목과 이유:</p><p class="ln"></p><p class="sg">성명 ${esc(x.name)} &emsp;&emsp;&emsp;&emsp;&emsp;&emsp;(서명)</p></div>` : `<div class="ft"><p>${esc(info[k])}</p><p>${esc(g.note)}</p></div>`;
-    if (!x.s) return `<div class="sheet a4${mid ? ' mid' : ''}">${top}<p class="hl">보건교사는 격년제에 따라 ${g.year}년 근무분 ${x.grade}등급입니다.</p>${foot}</div>`;
-    const rows = rowsFor(x.entry, g), avg = (Number(x.entry.h1 || 0) + Number(x.entry.h2 || 0)) / 2, d = R4(x.s.p.h2 - g.hourBase);
-    const tr = (t, c, v, n) => `<tr class="${n ? '' : 'z'}"><td>${t}</td><td class="c">${esc(c)}</td><td>${v}</td><td class="n">${n === null ? '' : f(n)}</td></tr>`;
+    const x = R[p.id], k = x.kind === '기간제' ? '기간제' : '정규', top = `<div class="top"><div><p class="yr">${g.year}학년도분 성과상여금 ${mid ? '중간' : '최종'} 확인표</p><p class="who"><b>${esc(x.name)}</b><span>선생님</span><small>${[subjOf(x), x.s && jobText(x.entry)].filter(Boolean).map(esc).join(', ')}</small></p></div><div class="bxs">${x.s ? `<div class="bx"><span>총점</span><b>${fmt(x.s.total)}</b></div>` : ''}${mid ? '' : `<div class="bx gr"><span>등급</span><b>${x.grade}</b></div>`}</div></div>`;
+    const foot = mid ? `<div class="ft rp"><p class="due"><b>이의 신청</b><b>${esc(g.due)}까지</b></p><p>다른 점이 있는 분만 적어서 교감 선생님에게 내 주세요. <b>기간 안에 이의 신청이 없으면 이 내용으로 확정합니다.</b></p><p class="ln">항목과 이유</p><p class="ln"></p><p class="sg"><span>성명 ${esc(x.name)}</span><span>(서명)</span></p></div>` : `<div class="ft"><p>${esc(info[k])}</p><p>${esc(g.note)}</p></div>`;
+    const page = body => `<div class="sheet a4${mid ? ' mid' : ''}"><div class="fit">${top}${body}${foot}</div></div>`;
+    if (!x.s) return page(`<p class="hl">보건교사는 격년제에 따라 ${g.year}년 근무분 ${x.grade}등급입니다.</p>`);
+    const e = x.entry, rows = rowsFor(e, g), avg = (Number(e.h1 || 0) + Number(e.h2 || 0)) / 2, capped = avg - baseHours(e, g) > g.hourMax;
+    const tr = (t, c, v, n) => `<tr class="${n ? '' : 'z'}"><td>${t}</td><td class="c">${esc(c)}</td><td>${v}</td><td class="n">${pt(n)}</td></tr>`;
+    const two = (a, b) => [a, b].map(k => esc(showVal(rows.find(y => y.k === k), e[k]))).join(', ');
     const line = r => {
-      if (r.k === 'h1') return ''; if (r.k === 'm2' || r.k === 'c2') return '';
-      if (r.k === 'base') return x.entry.base === '사서' ? tr('수업시수', '평균 시수 부여', esc(showVal(r, x.entry.base)), x.s.p.h2) : tr('수업시수', `${showVal(r, x.entry.base)} 기준 ${f(baseHours(x.entry, g))}시간, 기본 ${g.hourBase}점, 1시간마다 ±1점, 최대 +${g.hourMax}`, `1학기 ${esc(x.entry.h1)}, 2학기 ${esc(x.entry.h2)}, 평균 ${f(avg)}시간<br><span class="c">${g.hourBase} ${d < 0 ? '−' : '+'} ${Math.abs(d)} = ${f(x.s.p.h2)}</span>`, x.s.p.h2);
-      if (r.k === 'h2') return '';
-      const two = (b, t, c) => { const q = rows.find(y => y.k === b); return tr(t, c, `1학기 ${esc(showVal(r, x.entry[r.k]))}, 2학기 ${esc(showVal(q, x.entry[b]))}${b === 'm2' && x.entry.subj ? `<br><span class="c">${esc(x.entry.subj)}</span>` : ''}`, x.s.p[r.k] + x.s.p[b]); };
-      if (r.k === 'm1') return two('m2', '다교과 지도', `1년 2과목 ${g.multi[1]}, 3과목 ${g.multi[2]} (학기별 반씩)`);
-      if (r.k === 'c1') return two('c2', '진로창체', `1·2학기 평균 1시간당 ${g.chang}, 최대 4시간`);
-      if (r.k === 'subj') return '';
-      return tr(r.t, r.h.replace(', 해당하는 것 모두', ''), esc(showVal(r, x.entry[r.k])), x.s.p[r.k]);
+      if (['h1', 'h2', 'm2', 'c2', 'subj'].includes(r.k)) return '';
+      if (r.k === 'base') return e.base === '사서' ? tr('수업시수', '평균 시수 부여', esc(showVal(r, e.base)), x.s.p.h2) : tr('수업시수', `${showVal(r, e.base)} ${f(baseHours(e, g))}시간 기준 ${g.hourBase}점, 1시간당 ±1${capped ? `, 최대 +${g.hourMax}` : ''}`, `평균 ${f(avg)}시간 (${esc(e.h1)}, ${esc(e.h2)})`, x.s.p.h2);
+      if (r.k === 'm1') return tr('다교과 지도', `1년 2과목 ${g.multi[1]}, 3과목 ${g.multi[2]}`, two('m1', 'm2') + (e.subj && (e.m1 > 0 || e.m2 > 0) ? ` (${esc(e.subj)})` : ''), x.s.p.m1 + x.s.p.m2);
+      if (r.k === 'c1') return tr('진로창체', `1·2학기 평균 1시간당 ${g.chang}`, two('c1', 'c2'), x.s.p.c1 + x.s.p.c2);
+      const h = r.k === 'tr' ? `40·60·80·100시간: ${g.tr.slice(1).join('·')}` : r.h.replace(', 해당하는 것 모두', '').replace(/ \((?![^)]*반만)[^)]*\)/g, '').replace(/(\d)점/g, '$1').replace('95% 미만', '미만');
+      return tr(r.k === 'plc' ? '외부 전학공' : r.t, h, esc(showVal(r, e[r.k])), x.s.p[r.k]);
     };
-    const extra = i => i === 2 ? tr('생활지도 곤란도', life, esc(jobText(x.entry)), x.s.p.life) : i === 3 ? tr('기본 점수', '모든 교사', '', x.s.p.pro) : '';
-    return `<div class="sheet a4${mid ? ' mid' : ''}">${top}<table><colgroup><col style="width:21%"><col style="width:37%"><col style="width:32%"><col style="width:10%"></colgroup><tr class="hd"><th>항목</th><th>배점 기준</th><th>내 내용</th><th class="n">점수</th></tr>${AREA.map((a, i) => `<tr class="ar"><th colspan="3">${a} <span>${i === 3 ? 10 : 30}점</span></th><th class="n">${fmt(x.s.area[i])}</th></tr>${extra(i)}${rows.filter(r => r.a === i).map(line).join('')}${i === 0 && x.adj ? tr('담당자 조정', '', esc(x.adj.why), x.adj.v) : ''}`).join('')}<tr class="sumr"><th colspan="3">총점 (${x.s.area.map(v => fmt(v)).join(' + ')})</th><th class="n">${fmt(x.s.total)}</th></tr></table>${foot}</div>`;
+    const extra = i => i === 2 ? tr('생활지도 곤란도', life, esc(jobText(e)), x.s.p.life) : i === 3 ? tr('기본 점수', '', '모든 교사', x.s.p.pro) : '';
+    return page(AREA.map((a, i) => `<table class="card4"><colgroup><col style="width:25.2%"><col style="width:34.3%"><col style="width:28.4%"><col style="width:12.1%"></colgroup><tr class="ar"><th>${a}<small>${i === 3 ? 10 : 30}점</small></th><th><small>배점 기준</small></th><th colspan="2"><div><small>내 내용</small><span><small>점수</small>${fmt(x.s.area[i])}</span></div></th></tr>${extra(i)}${rows.filter(r => r.a === i).map(line).join('')}${i === 0 && x.adj ? tr('담당자 조정', '', esc(x.adj.why), x.adj.v) : ''}</table>`).join('') + `<p class="sum4">${x.s.area.map(v => fmt(v)).join(' + ')}${R4(x.s.area.reduce((m, v) => m + v, 0)) === R4(x.s.total) ? ' =' : ', 총점'} <b>${fmt(x.s.total)}</b></p>`);
   }).join('');
 }
 function stripPages() {
@@ -289,7 +297,7 @@ function stripPages() {
   let out = ''; for (let i = 0; i < list.length; i += 3) out += `<div class="b4">${list.slice(i, i + 3).map(strip).join('')}</div>`;
   return out;
 }
-const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1207-9', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
+const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1208-2', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
 const makePins = ids => once(async () => { const d = await api('adminPins', { ids }, token); pins = d.pins; take(d.list); scrollTo(0, 0); });
 const leave = () => !Object.values(flags).some(x => x.trim()) || confirm('보내지 않은 수정 요청이 있습니다. 지우고 이동할까요?');
 app.addEventListener('click', ev => {
