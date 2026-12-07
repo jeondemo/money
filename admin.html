@@ -8,19 +8,33 @@
 <link rel="icon" type="image/png" href="admin-icon-192.png">
 <link rel="manifest" href="admin.webmanifest">
 <meta name="theme-color" content="#0b3f4a">
-<link rel="stylesheet" href="style.css?v=1207-8">
+<link rel="stylesheet" href="style.css?v=1207-9">
 </head>
 <body>
 <div id="app"></div>
 <div id="print"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1207-8"></script>
-<script src="xlsx.js?v=1207-8"></script>
+<script src="common.js?v=1207-9"></script>
+<script src="xlsx.js?v=1207-9"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusA') || '', P = [], cfg = DEFAULT_CFG, tab = 'home', filter = '', cur = '', flags = {}, pins = null, logs = null, busy = false, cfgTab = 'base', hd = null;
 let vote = {}; try { vote = JSON.parse(localStorage.getItem('bonusVote') || '{}'); } catch (x) { }
 let toastT; const toast = m => { const t = document.getElementById('toast'); t.textContent = m; clearTimeout(toastT); toastT = setTimeout(() => t.textContent = '', 5000); };
+let demo = null;
+const realApi = api;
+api = (a, d, t) => demo ? Promise.reject(new Error('가상 자료로 미리 보는 중이라 저장하지 않습니다. 위의 "미리 보기 끝내기"를 눌러 주세요.')) : realApi(a, d, t);
+function demoPeople() {
+  let z = 7; const R = a => a[(z = (z * 16807) % 2147483647) % a.length];
+  const N = '김가온 이나래 박다온 최라온 정마루 강바다 조새별 윤아름 한여울 오하람 서한결 임푸름 문노을 배이든 송이룸 유하늘 신도담 권새롬 황미르 안시내 홍보람 전슬기 고은솔 양가람 손단비 백초롱 허다솜 남소담 심아라 노한별 하루다 도예솔 곽빛나 성보미 차은별 주다빈 우새봄'.split(' ');
+  const hard = cfg.hardPick.map(x => 'Y:' + x.id), lead = cfg.leadPick.map(x => 'Y:' + x.id);
+  return N.map((name, i) => {
+    const kind = i === 31 ? '보건' : i > 31 ? '기간제' : '정규', job = i >= 22 && i < 30 ? '부장' : i % 3 && i !== 31 ? '담임' : '비담임', l = job === '부장' ? lead[i - 22] || 'N' : undefined, h = l === 'Y:교무' ? 12 : R([13, 14, 14, 15, 15, 16, 17]), m = R([0, 1, 1, 2]), c = R([0, 1, 2, 3]);
+    const entry = { job, lead1: l, hard1: job === '부장' ? undefined : (i % 4 === 1 && hard.shift()) || 'N', plus: i % 5 === 0 ? ['교과주임'] : [], club: job === '부장' ? '없음' : R(['1년', '1년', '없음']), auto: R([0, 0, 0, 1, 2]), base: i === 31 ? '사서' : '', h1: h, h2: h, m1: m, m2: m, subj: m ? '과목 예시 1, 과목 예시 2' : '', c1: c, c2: c, open: [], att: job === '담임' ? R([0, 1, 1]) : undefined, res: R([0, 0, 1, 2]), plc: 0, tr: R([1, 2, 3, 4, 4]), aw: 0, memo: '' };
+    return { id: 'demo' + i, name, kind, status: '완료', entry, req: null, docs: [], adj: null, rev: '0', at: '', pin: '사용중', info: { birth: '800101', subj: i === 31 ? '보건교사' : R(SUBJ.slice(0, 10)) } };
+  });
+}
+const demoBtn = () => '<div><button class="main" data-a="demo">가상 자료로 미리 보기</button> <span class="sub">가상 선생님 37명의 결과를 보고 인쇄해 볼 수 있습니다. 실제 자료는 바뀌지 않습니다.</span></div>';
 const setToken = t => { token = t; t ? sessionStorage.setItem('bonusA', t) : sessionStorage.removeItem('bonusA'); };
 async function once(f) { if (busy) return; busy = true; document.body.style.cursor = 'progress'; try { await f(); } catch (x) { toast(x.message); if (x.code === 'AUTH') { setToken(''); login(); } else if (x.code === 'STALE') { take(await api('adminList', {}, token)); } } finally { busy = false; document.body.style.cursor = ''; } }
 const clean = L => L.map(p => ({ ...p, entry: p.entry.job ? norm(p.entry) : p.entry, req: p.req && p.req.filter(x => !/^(hard|lead)2$/.test(x.key)) }));
@@ -50,7 +64,7 @@ function checks() {
 }
 function draw() {
   const wait = writers().filter(p => p.status === '제출').length;
-  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1207-8</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${VIEW[tab]()}</main>`;
+  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1207-9</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main>`;
 }
 const VIEW = {
   home() {
@@ -80,8 +94,8 @@ const VIEW = {
   },
   result() {
     const left = writers().filter(p => p.status !== '완료');
-    if (!writers().length) return '<h1>아직 명단이 없습니다</h1>';
-    if (left.length) return `<h1>아직 ${left.length}명이 남았습니다</h1><p class="sub">모두 확인 완료가 되면 순위와 등급이 나옵니다.</p><p>${left.map(p => esc(p.name) + ' (' + label[p.status] + ')').join(', ')}</p>`;
+    if (!writers().length) return '<h1>아직 명단이 없습니다</h1>' + demoBtn();
+    if (left.length) return demoBtn() + `<h1>아직 ${left.length}명이 남았습니다</h1><p class="sub">모두 확인 완료가 되면 순위와 등급이 나옵니다.</p><p>${left.map(p => esc(p.name) + ' (' + label[p.status] + ')').join(', ')}</p>`;
     const blocks = ['정규', '기간제'].map(k => rank(P, cfg, k, vote)).map((r, i) => ({ ...r, kind: ['정규', '기간제'][i] })).filter(r => r.n), hold = blocks.some(b => b.ties.length), noInfo = P.filter(p => p.kind !== '테스트' && (!p.info.birth || !subjOf(p))), fh = P.some(p => fixedHealth(p, cfg) && !aimOf(p));
     return `<div class="row"><div class="grow"><h1>등급 결과</h1><p class="sub">순위와 등급은 이 화면에서만 계산하고 서버에 저장하지 않습니다.</p></div><button data-a="edu" ${hold ? 'disabled' : ''}>교육청 제출용 엑셀</button><button data-a="xlsx" ${hold ? 'disabled' : ''}>총괄평가표 엑셀</button><button data-a="pList" ${hold ? 'disabled' : ''}>위원회 자료 인쇄</button><button data-a="pEach" ${hold ? 'disabled' : ''}>최종 확인표 A4</button><button class="main" data-a="pB4" ${hold ? 'disabled' : ''}>최종 확인표 B4</button></div>
     ${cfg.due ? `<p class="ok">이의 신청 마감: <b>${esc(cfg.due)}</b>. 마감이 지난 뒤 최종 확인표를 나눠 드리세요.</p>` : ''}${noInfo.length ? `<p class="msg">생년월일이나 과목이 없는 분: ${noInfo.map(p => esc(p.name)).join(', ')} (명단·비밀번호에서 입력)</p>` : ''}${fh ? '<p class="msg">제출용 명부에서 보건교사의 순위와 점수는 비어 있습니다. 서식에 옮긴 뒤 직접 확인해 주세요.</p>' : ''}
@@ -133,13 +147,15 @@ const VIEW = {
   }
 };
 const person = () => P.find(p => p.id === cur);
-const printIt = h => { document.getElementById('print').innerHTML = h; print(); };
+const printIt = h => { const x = document.getElementById('print'); x.className = demo ? 'demo' : ''; x.innerHTML = h; print(); };
 const ranked = () => ['정규', '기간제'].flatMap(k => { const r = rank(P, cfg, k, vote); return [...r.list, ...r.health]; });
-const save = (sheets, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(makeXlsx(sheets)); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+const save = (sheets, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(makeXlsx(sheets)); a.download = (demo ? '가상자료_' : '') + name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
 const copy = (names, what) => names.length ? navigator.clipboard.writeText(names.join(', ')).then(() => toast(what + ' ' + names.length + '명을 복사했습니다.'), () => toast(names.join(', '))) : toast(what + '가 없습니다.');
 const ACT = {
   refresh: () => once(async () => { await call('adminList'); toast('새로 불러왔습니다.'); }),
-  out: () => { setToken(''); P = []; pins = null; document.getElementById('print').innerHTML = ''; login(); },
+  demo: () => { demo = { P, cfg, vote }; vote = {}; P = demoPeople(); cur = ''; flags = {}; logs = null; draw(); scrollTo(0, 0); },
+  demoEnd: () => { ({ P, cfg, vote } = demo); demo = null; cur = ''; flags = {}; logs = null; hd = null; document.getElementById('print').innerHTML = ''; draw(); },
+  out: () => { if (demo) vote = demo.vote; demo = null; setToken(''); P = []; pins = null; document.getElementById('print').innerHTML = ''; login(); },
   copyNo: () => copy(writers().filter(p => ['미제출', '작성중'].includes(p.status)).map(p => p.name), '미제출자'),
   copyReq: () => copy(writers().filter(p => p.status === '수정요청').map(p => p.name), '수정 요청자'),
   request: () => { const items = Object.entries(flags).map(([key, msg]) => ({ key, msg })); if (items.some(x => !x.msg.trim())) return toast('수정 요청 이유를 적어 주세요.'); once(async () => { const d = await api('adminRequest', { id: cur, rev: person().rev, items }, token); flags = {}; logs = null; take(d); toast('수정 요청을 보냈습니다. 선생님에게 메신저로 알려 주세요.'); }); },
@@ -202,6 +218,7 @@ function printMid(ids) {
   if (v === null) return;
   const due = v.trim().replace(/까지$/, '').slice(0, 40);
   if (!due) return toast('마감일을 적어야 인쇄할 수 있습니다.');
+  if (demo) { cfg = { ...cfg, due }; draw(); return printA4(ids, true); }
   once(async () => { if (due !== cfg.due) await call('adminConfig', { cfg: { ...cfg, due } }); printA4(ids, true); });
 }
 const printA4 = (ids, mid) => printIt('<style>@page{size:A4;margin:11mm 12mm}</style>' + a4Pages(ids, mid));
@@ -272,7 +289,7 @@ function stripPages() {
   let out = ''; for (let i = 0; i < list.length; i += 3) out += `<div class="b4">${list.slice(i, i + 3).map(strip).join('')}</div>`;
   return out;
 }
-const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1207-8', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
+const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1207-9', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
 const makePins = ids => once(async () => { const d = await api('adminPins', { ids }, token); pins = d.pins; take(d.list); scrollTo(0, 0); });
 const leave = () => !Object.values(flags).some(x => x.trim()) || confirm('보내지 않은 수정 요청이 있습니다. 지우고 이동할까요?');
 app.addEventListener('click', ev => {
@@ -292,7 +309,7 @@ app.addEventListener('change', ev => {
   if (t.dataset.doc) { const p = person(), docs = t.checked ? [...p.docs, t.dataset.doc] : p.docs.filter(x => x !== t.dataset.doc); if (busy) { t.checked = !t.checked; return; } once(() => call('adminNote', { id: cur, rev: p.rev, docs })); }
   if (t.dataset.info) { const k = t.dataset.info, id = t.dataset.id, p = P.find(x => x.id === id), old = p.info[k] || '', v = t.value.trim(); api('adminInfo', { id, info: { [k]: v } }, token).then(d => { P = clean(d.people); if (k === 'aim') draw(); toast(p.name + ' 선생님 정보를 저장했습니다.'); }, x => { t.value = old; toast(x.message); if (x.code === 'AUTH') { setToken(''); login(); } }); }
   if (t.dataset.h) { const [k, i, f] = t.dataset.h.split('/'), r = hd[k][i]; r[f] = f === 'c' ? (t.value === '' ? '' : Number(t.value)) : t.value; if (f === 't') { const o = cfg.hardPick.find(x => x.t === r.t); Object.assign(r, o ? { id: o.id, s: o.s, c: o.c } : { id: r.t.slice(0, 200), s: r.t.split(/[,(]/)[0].trim().slice(0, 30), c: '' }); } if (f === 'v') { const o = cfg.leadPick.find(x => x.v === r.v); r.id = leadId(r.v); r.c = o ? o.c : ''; } draw(); }
-  if (t.dataset.vote) { if (t.value) vote[t.dataset.vote] = Number(t.value); else delete vote[t.dataset.vote]; try { localStorage.setItem('bonusVote', JSON.stringify(vote)); } catch (x) { } draw(); }
+  if (t.dataset.vote) { if (t.value) vote[t.dataset.vote] = Number(t.value); else delete vote[t.dataset.vote]; if (!demo) try { localStorage.setItem('bonusVote', JSON.stringify(vote)); } catch (x) { } draw(); }
 });
 app.addEventListener('submit', ev => { if (ev.target.id !== 'apw') return; ev.preventDefault(); const f = ev.target; if (f.a.value !== f.b.value) return toast('두 비밀번호가 서로 다릅니다.'); once(async () => { setToken((await api('adminPw', { pw: f.a.value }, token)).token); f.reset(); toast('관리자 비밀번호를 바꿨습니다.'); }); });
 token ? call('adminList').catch(x => { login(); if (x.code !== 'AUTH') toast(x.message); }) : login();
