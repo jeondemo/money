@@ -35,13 +35,24 @@ const aimOf = p => (p.info && p.info.aim) || '';
 const subjOf = p => (p.info && p.info.subj) || (p.kind === '보건' ? '보건교사' : '');
 const healthGrade = year => year % 2 === 0 ? 'A' : 'B';
 
+const isNew = v => /^(N$|[012Y]:)/.test(v || '');
+function norm(e) {
+  const o = { ...e };
+  ['hard', 'lead'].forEach(k => {
+    const a = o[k + '1'], b = o[k + '2'];
+    if (!isNew(a)) o[k + '1'] = !a && !b ? 'N' : (k === 'lead' || (a && b) ? 'Y:' : a ? '1:' : '2:') + (a || b);
+    delete o[k + '2'];
+  });
+  return o;
+}
+const span = v => (v || 'N').slice(0, 1), hardId = v => (v || '').slice(2);
 function rowsFor(e, cfg) {
   const j = e.job, L = [];
   const pt = v => v ? ' (' + v + ')' : '';
   const one = (a, k, t, h, o, doc) => L.push({ a, k, t, h, type: 'one', o, doc });
   one(0, 'job', '보직', '', Object.keys(cfg.jobs).map(x => [x, x]));
-  if (j === '부장') [1, 2].forEach(s => one(0, 'lead' + s, '부장 곤란업무 ' + s + '학기', '한 학기 ' + cfg.lead / 2 + '점', [['', '해당 없음'], ...cfg.leadPick.map(x => [x.id, leadName(x.v)]), ['대신', '계원의 곤란업무를 대신 맡음 (' + cfg.sub / 2 + '점)']]));
-  else if (j) [1, 2].forEach(s => one(0, 'hard' + s, '곤란업무 ' + s + '학기', '한 학기 ' + cfg.hard / 2 + '점', [['', '해당 없음'], ...cfg.hardPick.map(x => [x.id, x.s])]));
+  if (j === '부장') one(0, 'lead1', '부장 곤란업무', cfg.lead + '점', [['N', '해당 없음'], ...cfg.leadPick.map(x => ['Y:' + x.id, leadName(x.v)]), ['Y:대신', '계원의 곤란업무를 대신 맡음 (' + cfg.sub + '점)']]);
+  else if (j) L.push({ a: 0, k: 'hard1', t: '곤란업무', h: '1년 ' + cfg.hard + '점, 한 학기 ' + cfg.hard / 2 + '점', type: 'hard', o: [['', '해당 없음'], ...cfg.hardPick.map(x => [x.id, x.s])] });
   L.push({ a: 0, k: 'plus', t: '가산점', h: '해당하는 것 모두', type: 'many', o: Object.keys(cfg.plus).map(x => [x, x + pt(cfg.plus[x])]), doc: (e.plus || []).includes('공모사업 유치') && '사업 지정 공문' });
   one(0, 'club', '동아리·계발활동', '한 학기 ' + cfg.club + '점', [['없음', '없음'], ['1학기', '1학기만'], ['2학기', '2학기만'], ['1년', '1년']]);
   if (cfg.autoJobs.includes(j)) one(0, 'auto', '자율동아리·소인수강좌', '1개당 ' + cfg.auto + '점, 최대 ' + cfg.autoMax + '점', [0, 1, 2, 3, 4, 5].map(x => [x, x === 5 ? '5개 이상' : x + '개']));
@@ -59,11 +70,12 @@ function rowsFor(e, cfg) {
   one(3, 'aw', '포상', '연공서열순 상 제외, 가장 높은 것 하나', list(['없음', '교육장·시장', '교육감', '교육부장관'], cfg.aw), e.aw > 0 && '상장 사본');
   return L;
 }
-function blank() { return { lead1: '', lead2: '', hard1: '', hard2: '', plus: [], auto: 0, base: '', open: [], subj: '', memo: '' }; }
+function blank() { return { lead1: 'N', hard1: 'N', plus: [], auto: 0, base: '', open: [], subj: '', memo: '' }; }
 function missing(e, cfg) {
   return rowsFor(e, cfg).filter(r => {
     const v = e[r.k];
     if (r.type === 'many') return false;
+    if (r.type === 'hard') return v !== 'N' && (!'Y12'.includes(span(v)) || !r.o.some(o => o[0] && o[0] === hardId(v)));
     if (r.k === 'subj') return (e.m1 > 0 || e.m2 > 0) && !String(v || '').trim();
     if (r.type === 'num') return v === undefined || v === '' || !(Number(v) >= 0 && Number(v) <= 40);
     return !r.o.some(o => o[0] === v);
@@ -73,22 +85,22 @@ function showVal(r, v) {
   if (r.type === 'many') return (v || []).length ? v.join(', ') : '해당 없음';
   if (r.type === 'num') return v === undefined || v === '' ? '–' : v + '시간';
   if (r.type === 'text') return v || '–';
+  if (r.type === 'hard') { const o = r.o.find(x => x[0] === hardId(v)); return !o ? '–' : !o[0] ? o[1] : o[1] + ({ 1: ' (1학기만)', 2: ' (2학기만)' }[span(v)] || ''); }
   const o = r.o.find(x => x[0] === v); return o ? o[1] : '–';
 }
 function score(e, cfg, adj) {
+  e = norm(e);
   const j = e.job, n = v => Number(v) || 0, p = {};
   if (!j) return { area: [0, 0, 0, 0], p, total: 0 };
   p.job = cfg.jobs[j];
-  [1, 2].forEach(s => {
-    const l = e['lead' + s], h = e['hard' + s];
-    if (j === '부장') p['lead' + s] = l === '대신' ? cfg.sub / 2 : cfg.leadPick.some(x => x.id === l) ? cfg.lead / 2 : 0;
-    else p['hard' + s] = cfg.hardPick.some(x => x.id === h) ? cfg.hard / 2 : 0;
-  });
+  const l = hardId(e.lead1), h = hardId(e.hard1);
+  if (j === '부장') p.lead1 = l === '대신' ? cfg.sub : cfg.leadPick.some(x => x.id === l) ? cfg.lead : 0;
+  else p.hard1 = cfg.hardPick.some(x => x.id === h) ? { Y: 1, 1: 0.5, 2: 0.5 }[span(e.hard1)] * cfg.hard || 0 : 0;
   p.plus = (e.plus || []).reduce((a, x) => a + (cfg.plus[x] || 0), 0);
   p.club = { '1학기': 1, '2학기': 1, '1년': 2 }[e.club] * cfg.club || 0;
   p.auto = cfg.autoJobs.includes(j) ? Math.min(cfg.autoMax, n(e.auto) * cfg.auto) : 0;
-  const base = s => j === '부장' && (e['lead' + s] === '교무' || e.base === '교무') ? cfg.baseLead : e.base === '진로' ? cfg.baseCareer : cfg.avg;
-  const diff = e.base === '사서' ? 0 : (n(e.h1) + n(e.h2) - base(1) - base(2)) / 2;
+  const base = () => j === '부장' && (l === '교무' || e.base === '교무') ? cfg.baseLead : e.base === '진로' ? cfg.baseCareer : cfg.avg;
+  const diff = e.base === '사서' ? 0 : (n(e.h1) + n(e.h2) - 2 * base()) / 2;
   const ready = e.base === '사서' || (e.h1 !== undefined && e.h1 !== '' && e.h2 !== undefined && e.h2 !== '');
   p.h2 = ready ? cfg.hourBase + Math.min(cfg.hourMax, diff) : 0;
   p.m1 = (cfg.multi[e.m1] || 0) / 2; p.m2 = (cfg.multi[e.m2] || 0) / 2;
@@ -98,7 +110,7 @@ function score(e, cfg, adj) {
   p.pro = cfg.pro;
   ['res', 'plc', 'tr', 'aw'].forEach(k => p[k] = cfg[k][e[k]] || 0);
   const sum = ks => R4(ks.reduce((a, k) => a + (p[k] || 0), 0));
-  const area = [R4(sum(['job', 'lead1', 'lead2', 'hard1', 'hard2', 'plus', 'club', 'auto']) + (adj ? adj.v : 0)), sum(['h2', 'm1', 'm2', 'c1', 'c2', 'open']), sum(['life', 'att']), sum(['pro', 'res', 'plc', 'tr', 'aw'])];
+  const area = [R4(sum(['job', 'lead1', 'hard1', 'plus', 'club', 'auto']) + (adj ? adj.v : 0)), sum(['h2', 'm1', 'm2', 'c1', 'c2', 'open']), sum(['life', 'att']), sum(['pro', 'res', 'plc', 'tr', 'aw'])];
   return { area, p, total: R4(area.reduce((a, b) => a + b, 0)) };
 }
 function rank(people, cfg, kind, vote) {
@@ -130,4 +142,4 @@ async function api(action, data, token) {
   if (!r.ok) { const e = new Error(r.error); e.code = r.code; throw e; }
   return r.data;
 }
-if (typeof module !== 'undefined') module.exports = { quota, DEFAULT_CFG, score, rank, rowsFor, missing, blank };
+if (typeof module !== 'undefined') module.exports = { norm, quota, DEFAULT_CFG, score, rank, rowsFor, missing, blank };

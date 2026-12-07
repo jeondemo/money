@@ -23,7 +23,8 @@ let vote = {}; try { vote = JSON.parse(localStorage.getItem('bonusVote') || '{}'
 let toastT; const toast = m => { const t = document.getElementById('toast'); t.textContent = m; clearTimeout(toastT); toastT = setTimeout(() => t.textContent = '', 5000); };
 const setToken = t => { token = t; t ? sessionStorage.setItem('bonusA', t) : sessionStorage.removeItem('bonusA'); };
 async function once(f) { if (busy) return; busy = true; document.body.style.cursor = 'progress'; try { await f(); } catch (x) { toast(x.message); if (x.code === 'AUTH') { setToken(''); login(); } else if (x.code === 'STALE') { take(await api('adminList', {}, token)); } } finally { busy = false; document.body.style.cursor = ''; } }
-const take = d => { P = d.people; cfg = mergeCfg(d.cfg); draw(); };
+const clean = L => L.map(p => ({ ...p, entry: p.entry.job ? norm(p.entry) : p.entry, req: p.req && p.req.filter(x => !/^(hard|lead)2$/.test(x.key)) }));
+const take = d => { P = clean(d.people); cfg = mergeCfg(d.cfg); draw(); };
 const call = (a, d) => api(a, d, token).then(take);
 const writers = () => P.filter(p => p.kind !== '테스트' && !fixedHealth(p, cfg) && !aimOf(p));
 const WHY = ['징계처분', '육아휴직', '간병휴직', '질병휴직', '그외 휴직', '직위해제', '대기발령', '신규임용', '연수파견', '기타'];
@@ -38,10 +39,8 @@ function login() {
 function checks() {
   const out = [], L = writers().filter(p => ['제출', '완료', '수정요청'].includes(p.status)), by = f => L.filter(f).map(p => p.name);
   const over = (t, n, names) => { if (names.length > n) out.push(`${t}: ${n}명이어야 하는데 ${names.length}명이 표시했습니다 (${names.join(', ')})`); };
-  [1, 2].forEach(s => {
-    cfg.hardPick.forEach(h => over(`${s}학기 ${h.s}`, 1, by(p => p.entry.job !== '부장' && p.entry['hard' + s] === h.id)));
-    cfg.leadPick.forEach(h => over(`${s}학기 ${leadName(h.v)}`, 1, by(p => p.entry.job === '부장' && p.entry['lead' + s] === h.id)));
-  });
+  cfg.hardPick.forEach(h => { const [a, b] = ['1', '2'].map(s => by(p => p.entry.job !== '부장' && hardId(p.entry.hard1) === h.id && ['Y', s].includes(span(p.entry.hard1)))); if (a.join() === b.join()) over(h.s, 1, a); else { over('1학기 ' + h.s, 1, a); over('2학기 ' + h.s, 1, b); } });
+  cfg.leadPick.forEach(h => over(leadName(h.v), 1, by(p => p.entry.job === '부장' && p.entry.lead1 === 'Y:' + h.id)));
   over('교과주임', 7, by(p => (p.entry.plus || []).includes('교과주임'))); over('상조회 회장·총무', 2, by(p => (p.entry.plus || []).includes('상조회 회장·총무')));
   over('진로교사 시수 기준', 1, by(p => p.entry.base === '진로')); over('사서·보건교사 시수 기준', 2, by(p => p.entry.base === '사서'));
   L.forEach(p => { const m = missing(p.entry, cfg); if (m.length) out.push(`${p.name}: 설정이 바뀌어 다시 골라야 합니다 (${m.map(r => r.t).join(', ')})`); });
@@ -203,12 +202,12 @@ function stripPages() {
   });
   const g = cfg, f = x => fmt(x || 0).replace(/\.?0+$/, ''), ent = o => Object.entries(o).map(x => x.join(' ')).join('<br>'), ox = v => v ? 'O' : '', pick = (x, k) => { const r = rowsFor(x.entry, g).find(q => q.k === k); return r ? showVal(r, x.entry[k]).replace(/ \([\d.]+\)$/, '') : '–'; };
   const C = (h, w, v, c = '') => ({ h, w, v, c }), pt = (w, v) => C('배점', w, v, 'pt'), sub = i => ({ crit: '', name: '소계', sb: 1, subs: [C('', 12.5, x => fmt(x.s.area[i]), 'sb')] });
-  const avg = (x, a, b) => f((Number(x.entry[a] || 0) + Number(x.entry[b] || 0)) / 2), hard = (x, n) => { const k = (x.entry.job === '부장' ? 'lead' : 'hard') + n, v = pick(x, k); return v === '해당 없음' ? '' : v; };
+  const avg = (x, a, b) => f((Number(x.entry[a] || 0) + Number(x.entry[b] || 0)) / 2), hard = x => { const v = pick(x, x.entry.job === '부장' ? 'lead1' : 'hard1'); return v === '해당 없음' ? '' : v.replace(/ \([12]학기만\)$/, ''); }, term = x => hard(x) ? (x.entry.job === '부장' ? '1년' : { 1: '1학기', 2: '2학기' }[span(x.entry.hard1)] || '1년') : '';
   const plus = Object.keys(g.plus).map(k => ({ crit: '+' + g.plus[k], name: { '상조회 회장·총무': '상조회<br>임원', 교과주임: '교과<br>주임', 파견교사: '파견<br>교사', '목적사업 운영': '목적<br>사업', '공모사업 유치': '공모<br>사업' }[k] || k, subs: [pt(k === '상조회 회장·총무' ? 11 : 9, x => (x.entry.plus || []).includes(k) ? f(g.plus[k]) : '')] }));
   const G = [
     { t: '담당업무면 (30점)', items: [
       { crit: ent(g.jobs), name: '보직', subs: [C('구분', 12.5, x => esc(x.entry.job)), pt(8, x => f(x.s.p.job))] },
-      { crit: `한 학기 ${g.hard / 2}<br>부장이 대신 맡으면 ${g.sub / 2}`, name: '곤란업무', subs: [C('1학기', 17, x => esc(hard(x, 1)), 'long'), C('2학기', 17, x => esc(hard(x, 2)), 'long'), pt(9.5, x => f((x.s.p.lead1 || 0) + (x.s.p.lead2 || 0) + (x.s.p.hard1 || 0) + (x.s.p.hard2 || 0)))] },
+      { crit: `1년 ${g.hard}, 한 학기 ${g.hard / 2}<br>부장이 대신 맡으면 ${g.sub}`, name: '곤란업무', subs: [C('업무', 24, x => esc(hard(x)), 'long'), C('기간', 10, term), pt(9.5, x => f((x.s.p.lead1 || 0) + (x.s.p.hard1 || 0)))] },
       ...plus,
       { crit: `한 학기<br>${g.club}`, name: '동아리<br>계발활동', subs: [C('기간', 9.5, x => esc(x.entry.club === '없음' ? '' : x.entry.club)), pt(7.5, x => f(x.s.p.club))] },
       { crit: `1개당 ${g.auto}<br>최대 ${g.autoMax}`, name: '자율동아리<br>소인수강좌', subs: [C('개수', 10, x => x.s.p.auto ? esc(x.entry.auto) : ''), pt(9.5, x => f(x.s.p.auto))] }, sub(0)] },
@@ -252,7 +251,7 @@ app.addEventListener('input', ev => { if (ev.target.dataset.flag) flags[ev.targe
 app.addEventListener('change', ev => {
   const t = ev.target;
   if (t.dataset.doc) { const p = person(), docs = t.checked ? [...p.docs, t.dataset.doc] : p.docs.filter(x => x !== t.dataset.doc); if (busy) { t.checked = !t.checked; return; } once(() => call('adminNote', { id: cur, rev: p.rev, docs })); }
-  if (t.dataset.info) { const k = t.dataset.info, id = t.dataset.id, p = P.find(x => x.id === id), old = p.info[k] || '', v = t.value.trim(); api('adminInfo', { id, info: { [k]: v } }, token).then(d => { P = d.people; if (k === 'aim') draw(); toast(p.name + ' 선생님 정보를 저장했습니다.'); }, x => { t.value = old; toast(x.message); if (x.code === 'AUTH') { setToken(''); login(); } }); }
+  if (t.dataset.info) { const k = t.dataset.info, id = t.dataset.id, p = P.find(x => x.id === id), old = p.info[k] || '', v = t.value.trim(); api('adminInfo', { id, info: { [k]: v } }, token).then(d => { P = clean(d.people); if (k === 'aim') draw(); toast(p.name + ' 선생님 정보를 저장했습니다.'); }, x => { t.value = old; toast(x.message); if (x.code === 'AUTH') { setToken(''); login(); } }); }
   if (t.dataset.h) { const [k, i, f] = t.dataset.h.split('/'), r = hd[k][i]; r[f] = f === 'c' ? (t.value === '' ? '' : Number(t.value)) : t.value; if (f === 't') { const o = cfg.hardPick.find(x => x.t === r.t); Object.assign(r, o ? { id: o.id, s: o.s, c: o.c } : { id: r.t.slice(0, 200), s: r.t.split(/[,(]/)[0].trim().slice(0, 30), c: '' }); } if (f === 'v') { const o = cfg.leadPick.find(x => x.v === r.v); r.id = leadId(r.v); r.c = o ? o.c : ''; } draw(); }
   if (t.dataset.vote) { if (t.value) vote[t.dataset.vote] = Number(t.value); else delete vote[t.dataset.vote]; try { localStorage.setItem('bonusVote', JSON.stringify(vote)); } catch (x) { } draw(); }
 });
