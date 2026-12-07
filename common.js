@@ -40,7 +40,7 @@ function norm(e) {
   const o = { ...e };
   ['hard', 'lead'].forEach(k => {
     const a = o[k + '1'], b = o[k + '2'];
-    if (!isNew(a)) o[k + '1'] = !a && !b ? 'N' : (k === 'lead' || (a && b) ? 'Y:' : a ? '1:' : '2:') + (a || b);
+    if (!isNew(a) && (a !== undefined || b !== undefined)) o[k + '1'] = !a && !b ? 'N' : (k === 'lead' || (a && b) ? 'Y:' : a ? '1:' : '2:') + (a || b);
     delete o[k + '2'];
   });
   return o;
@@ -71,11 +71,11 @@ function rowsFor(e, cfg) {
   one(3, 'aw', '포상', '교육장·시장 ' + cfg.aw[1] + ', 교육감 ' + cfg.aw[2] + ', 장관 ' + cfg.aw[3] + ' (연공서열순 상 제외, 가장 높은 것 하나)', list(['없음', '교육장·시장', '교육감', '교육부장관'], cfg.aw), e.aw > 0 && '상장 사본');
   return L;
 }
-function blank() { return { lead1: 'N', hard1: 'N', plus: [], auto: 0, base: '', open: [], subj: '', memo: '' }; }
+function blank() { return { subj: '', memo: '' }; }
 function missing(e, cfg) {
   return rowsFor(e, cfg).filter(r => {
     const v = e[r.k];
-    if (r.type === 'many') return false;
+    if (r.type === 'many') return !Array.isArray(v);
     if (r.type === 'hard') return v !== 'N' && (!'Y12'.includes(span(v)) || !r.o.some(o => o[0] && o[0] === hardId(v)));
     if (r.k === 'subj') return (e.m1 > 0 || e.m2 > 0) && !String(v || '').trim();
     if (r.type === 'num') return v === undefined || v === '' || !(Number(v) >= 0 && Number(v) <= 40);
@@ -83,9 +83,10 @@ function missing(e, cfg) {
   });
 }
 function showVal(r, v) {
-  if (r.type === 'many') return (v || []).length ? v.join(', ') : '해당 없음';
+  if (r.type === 'many') return !v ? '–' : v.length ? v.join(', ') : '해당 없음';
   if (r.type === 'num') return v === undefined || v === '' ? '–' : v + '시간';
   if (r.type === 'text') return v || '–';
+  if (r.type === 'hard' && !v) return '–';
   if (r.type === 'hard') { const o = r.o.find(x => x[0] === hardId(v)); return !o ? '–' : !o[0] ? o[1] : o[1] + ({ 1: ' (1학기만)', 2: ' (2학기만)' }[span(v)] || ''); }
   const o = r.o.find(x => x[0] === v); return o ? o[1] : '–';
 }
