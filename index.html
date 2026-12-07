@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>성과상여금 평가표</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status"></div>
+<script src="common.js"></script>
+<script>
+const app = document.getElementById('app'), $ = s => app.querySelector(s);
+let token = sessionStorage.getItem('bonusT') || '', me = null, e = {}, cfg = DEFAULT_CFG, bad = [], timer = 0, saving = Promise.resolve(), saveFail = false, replies = {}, busy = false;
+let toastT; const toast = m => { const t = document.getElementById('toast'); t.textContent = m; clearTimeout(toastT); toastT = setTimeout(() => t.textContent = '', 5000); };
+const setToken = t => { token = t; t ? sessionStorage.setItem('bonusT', t) : sessionStorage.removeItem('bonusT'); };
+const fail = x => { toast(x.message); if (x.code === 'AUTH') { setToken(''); login(); } };
+async function once(f) { if (busy) return; busy = true; document.body.style.cursor = 'progress'; try { await f(); } catch (x) { fail(x); } finally { busy = false; document.body.style.cursor = ''; } }
+
+function login() {
+  clearTimeout(timer); me = null;
+  app.innerHTML = `<form class="card login"><div><h1>성과상여금 평가표</h1><p class="sub" style="margin-top:8px">나눠 드린 쪽지의 비밀번호로 들어오세요.</p></div>
+  <label>이름<input type="text" name="name" autocomplete="username" required></label><label>비밀번호<input type="password" name="pw" autocomplete="current-password" required></label>
+  <button class="main">들어가기</button><p class="sub small">비밀번호를 잊으셨으면 담당자에게 말씀해 주세요.</p></form>`;
+  $('form').onsubmit = ev => { ev.preventDefault(); const f = ev.target; once(async () => { const r = await api('login', { name: f.name.value, pw: f.pw.value }); setToken(r.token); r.mustChange ? change() : await load(); }); };
+}
+function change() {
+  app.innerHTML = `<form class="card login"><div><h1>새 비밀번호 정하기</h1><p class="sub" style="margin-top:8px">6자 이상으로 정해 주세요. 다른 곳에서 쓰는 비밀번호는 쓰지 마세요.</p></div>
+  <label>새 비밀번호<input type="password" name="a" minlength="6" autocomplete="new-password" required></label><label>한 번 더<input type="password" name="b" autocomplete="new-password" required></label><button class="main">바꾸고 시작하기</button></form>`;
+  $('form').onsubmit = ev => { ev.preventDefault(); const f = ev.target; if (f.a.value !== f.b.value) return toast('두 비밀번호가 서로 다릅니다.'); once(async () => { setToken((await api('changePw', { pw: f.a.value }, token)).token); await load(); }); };
+}
+async function load() { take(await api('load', {}, token)); }
+function take(d) { me = d; cfg = mergeCfg(d.cfg); e = { ...blank(), ...d.entry }; bad = []; replies = {}; saveFail = false; draw(); }
+const asks = () => me.status === '수정요청' ? me.req || [] : [];
+const allOpen = () => asks().some(x => x.key === 'job');
+const can = k => ['미제출', '작성중'].includes(me.status) ? cfg.accepting !== false : me.status === '수정요청' && (allOpen() || asks().some(x => x.key === k));
+
+function draw() {
+  const focus = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.f : '';
+  const rows = rowsFor(e, cfg), st = me.status, n = asks().length;
+  const head = { 수정요청: ['고칠 항목이 ' + n + '개 있습니다', '주황색 테두리 항목을 확인해 주세요.' + (allOpen() ? ' 보직이 바뀌면 다른 항목도 함께 고칠 수 있습니다.' : ' 나머지는 그대로 두시면 됩니다.')], 제출: ['제출했습니다', '담당자가 확인하고 있습니다.'], 완료: ['확인이 끝났습니다', '담당자가 확인을 마쳤습니다. 다른 점이 있으면 담당자에게 말씀해 주세요.'] }[st] || (cfg.accepting === false ? ['제출 기간이 끝났습니다', '담당자에게 말씀해 주세요.'] : ['평가표 작성', '해당하는 칸을 누르면 점수가 자동으로 계산됩니다.']);
+  const ask = k => asks().find(x => x.key === k);
+  const q = r => {
+    const a = ask(r.k), on = can(r.k), v = e[r.k];
+    const ctl = r.type === 'num' ? `<input type="number" min="0" max="40" step="0.5" style="width:120px" data-f="${r.k}" aria-label="${r.t}" value="${esc(v)}" ${on ? '' : 'disabled'}>`
+      : r.type === 'text' ? `<input type="text" maxlength="300" style="width:100%" data-f="${r.k}" aria-label="${r.t}" value="${esc(v)}" ${on ? '' : 'disabled'}>`
+      : r.o.map((o, i) => `<button type="button" class="opt" data-f="${r.k}:${i}" data-k="${r.k}" data-i="${i}" aria-pressed="${r.type === 'many' ? (v || []).includes(o[0]) : v === o[0]}" ${on ? '' : 'disabled'}>${esc(o[1])}</button>`).join('');
+    return `<div class="q ${a ? 'ask' : bad.includes(r.k) ? 'bad' : ''}" id="q-${r.k}" role="group" aria-label="${r.t}"><div class="t"><b>${r.t}</b><br><span class="sub small">${esc(r.h)}${r.doc ? (r.h ? '<br>' : '') + '증빙: ' + r.doc : ''}</span></div>
+    <div class="o">${a ? `<p class="msg" style="width:100%"><b>담당자:</b> ${esc(a.msg)}<br><span class="small">제출한 값: ${esc(showVal(r, me.entry[r.k]))}</span></p>` : ''}${ctl}${a ? `<input type="text" maxlength="500" style="width:100%" data-reply="${r.k}" aria-label="담당자에게 답하기" placeholder="제출한 값이 맞다면 이유를 적어 주세요 (고쳤으면 비워도 됩니다)" value="${esc(replies[r.k])}">` : ''}</div></div>`;
+  };
+  const hidden = asks().filter(a => !rows.some(r => r.k === a.key));
+  app.innerHTML = `<header><strong>성과상여금 평가표</strong><span class="r">${esc(me.name)} 선생님</span><button data-a="out">나가기</button></header>
+  <main><div><h1>${head[0]}</h1><p class="sub" style="margin-top:6px">${head[1]}</p></div>
+  ${hidden.map(a => `<p class="msg"><b>담당자:</b> ${esc(a.msg)}</p>`).join('')}
+  <div class="two"><div class="big">${rows.some(r => ask(r.k)) ? `<section class="card sec"><h2>고칠 항목</h2>${rows.filter(r => ask(r.k)).map(q).join('')}</section>` : ''}${AREA.map((t, i) => `<section class="card sec"><h2><span>${t} <span class="sub small">${i === 3 ? 10 : 30}점</span></span><span data-s="${i}"></span></h2>${rows.filter(r => r.a === i && !ask(r.k)).map(q).join('') || `<p class="pad sub" style="border-top:1px solid #e1e8ea">${e.job ? (rows.some(r => r.a === i) ? '위의 고칠 항목에 있습니다.' : '입력할 내용이 없습니다.') : '보직을 먼저 골라 주세요.'}</p>`}</section>`).join('')}
+  <label class="card pad"><b>담당자에게 남길 말</b> <span class="sub small">(선택)</span><textarea rows="2" maxlength="1000" data-f="memo" style="margin-top:8px" ${can('memo') ? '' : 'disabled'}>${esc(e.memo)}</textarea></label></div>
+  <aside class="side card pad"><span>내 총점</span><div class="total" data-s="t"></div>${AREA.map((t, i) => `<div class="kv"><span>${t}</span><b data-s="${i}"></b></div>`).join('')}
+  ${me.adj ? `<p class="small" style="margin-top:12px">담당자 조정 ${me.adj.v > 0 ? '+' : ''}${esc(me.adj.v)}점: ${esc(me.adj.why)}</p>` : ''}
+  <div style="display:grid;gap:10px;margin-top:20px">${st === '제출' ? (me.req ? '' : '<button data-a="recall">제출 취소하고 고치기</button>') : st === '완료' || (st !== '수정요청' && cfg.accepting === false) ? '' : `<button class="main" data-a="submit">${st === '수정요청' ? '다시 제출하기' : '제출하기'}</button>`}</div>
+  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p></aside></div></main>`;
+  sums();
+  if (focus) { const f = $(`[data-f="${focus}"]`); if (f) f.focus({ preventScroll: true }); }
+}
+function sums() { const s = score(e, cfg, me.adj); app.querySelectorAll('[data-s]').forEach(x => x.textContent = x.dataset.s === 't' ? fmt(s.total) : fmt(s.area[x.dataset.s])); }
+function edited(k) {
+  bad = bad.filter(x => x !== k);
+  if (!['미제출', '작성중'].includes(me.status)) return;
+  clearTimeout(timer); saveFail = true; const s = document.getElementById('saved'); if (s) s.textContent = '저장 중…';
+  timer = setTimeout(flush, 1500);
+}
+function flush() {
+  clearTimeout(timer);
+  return saving = saving.then(async () => {
+    if (!me || !saveFail) return;
+    saveFail = false;
+    try { const d = await api('save', { entry: e, rev: me.rev }, token); me.rev = d.rev; me.status = d.status; const s = document.getElementById('saved'); if (s && !saveFail) s.textContent = '저장했습니다.'; }
+    catch (x) { saveFail = true; const s = document.getElementById('saved'); if (s) s.textContent = '저장하지 못했습니다. ' + x.message; if (x.code === 'AUTH') fail(x); }
+  });
+}
+app.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.dataset.reply) replies[t.dataset.reply] = t.value;
+  else if (t.dataset.f && me) { e[t.dataset.f] = t.type === 'number' ? (t.value === '' ? '' : Number(t.value)) : t.value; sums(); edited(t.dataset.f); }
+});
+app.addEventListener('click', ev => {
+  const b = ev.target.closest('button'); if (!b || !me || busy) return;
+  if (b.dataset.k) {
+    const r = rowsFor(e, cfg).find(x => x.k === b.dataset.k), v = r.o[b.dataset.i][0];
+    if (r.type === 'many') e[r.k] = (e[r.k] || []).includes(v) ? e[r.k].filter(x => x !== v) : [...(e[r.k] || []), v]; else e[r.k] = v;
+    edited(r.k); draw(); return;
+  }
+  const a = b.dataset.a;
+  if (a === 'out') once(async () => { await flush(); if (saveFail && !confirm('저장하지 못한 내용이 있습니다. 그래도 나갈까요?')) return; setToken(''); login(); });
+  if (a === 'recall') once(async () => take(await api('recall', {}, token)));
+  if (a === 'submit') {
+    bad = missing(e, cfg).map(r => r.k);
+    if (bad.length) { const n = bad.length, k = bad[0]; draw(); document.getElementById('q-' + k).scrollIntoView({ block: 'center' }); return toast('아직 입력하지 않은 항목이 ' + n + '개 있습니다.'); }
+    const same = asks().filter(x => JSON.stringify(me.entry[x.key]) === JSON.stringify(e[x.key]) && !(replies[x.key] || '').trim());
+    if (same.length && !allOpen()) { document.getElementById('q-' + same[0].key)?.scrollIntoView({ block: 'center' }); return toast('값을 고치거나, 제출한 값이 맞는 이유를 적어 주세요.'); }
+    if (!confirm('총점 ' + fmt(score(e, cfg, me.adj).total) + '점으로 제출할까요?')) return;
+    once(async () => { clearTimeout(timer); await saving; const d = await api('submit', { entry: e, replies, rev: me.rev }, token); take(d); scrollTo(0, 0); toast('제출했습니다.'); });
+  }
+});
+addEventListener('beforeunload', ev => { if (me && saveFail) ev.preventDefault(); });
+token ? load().catch(x => { login(); if (x.message.includes('비밀번호를 바꿔')) change(); else if (x.code !== 'AUTH') toast(x.message); }) : login();
+</script>
+</body>
+</html>
