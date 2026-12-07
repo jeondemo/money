@@ -56,8 +56,9 @@ function rowsFor(e, cfg) {
   L.push({ a: 0, k: 'plus', t: '가산점', h: (new Set(Object.values(cfg.plus)).size === 1 ? '각 ' + Object.values(cfg.plus)[0] + '점' : Object.entries(cfg.plus).map(x => x.join(' ')).join(', ')) + ', 해당하는 것 모두', type: 'many', o: Object.keys(cfg.plus).map(x => [x, x]), doc: (e.plus || []).includes('공모사업 유치') && '사업 지정 공문' });
   one(0, 'club', '동아리·계발활동', '1년 ' + cfg.club * 2 + '점, 한 학기 ' + cfg.club + '점', [['없음', '없음'], ['1학기', '1학기만'], ['2학기', '2학기만'], ['1년', '1년']]);
   if (cfg.autoJobs.includes(j)) one(0, 'auto', '자율동아리·소인수강좌', '1개당 ' + cfg.auto + '점, 최대 ' + cfg.autoMax + '점', [0, 1, 2, 3, 4, 5].map(x => [x, x === 5 ? '5개 이상' : x + '개']));
-  L.push({ a: 1, k: 'h1', t: '1학기 주당 시수', h: lib ? '시수와 관계없이 ' + cfg.hourBase + '점' : '기준 ' + baseHours(e, cfg) + '시간' + (lead ? ' (교무부장)' : e.base === '진로' ? ' (진로교사)' : ''), type: 'num' }, { a: 1, k: 'h2', t: '2학기 주당 시수', h: lib ? '평균 시수 부여' : '기본 ' + cfg.hourBase + '점, 1시간마다 ±1점, 최대 +' + cfg.hourMax, type: 'num' });
-  one(1, 'base', '시수 기준', lead ? '교무부장이라 ' + cfg.baseLead + '시간이 자동으로 적용됩니다' : '일반 ' + cfg.avg + ', 교무부장 ' + cfg.baseLead + '(자동), 진로교사 ' + cfg.baseCareer + '시간', [['', '일반'], ...(j === '부장' && !cfg.leadPick.some(x => x.id === '교무') ? [['교무', '교무부장 (' + cfg.baseLead + '시간)']] : []), ['진로', '진로교사 (' + cfg.baseCareer + '시간)'], ['사서', '사서·보건교사 (평균 부여)']]);
+  one(1, 'base', '시수 기준', '', [['', lead ? '교무부장' : '일반교사'], ...(j === '부장' && !cfg.leadPick.some(x => x.id === '교무') ? [['교무', '교무부장']] : []), ['진로', '진로교사'], ['사서', '사서·보건교사']]);
+  L[L.length - 1].note = ['일반교사 ' + cfg.avg + '시간, 교무부장 ' + cfg.baseLead + '시간(자동), 진로교사 ' + cfg.baseCareer + '시간 기준입니다. 사서·보건교사는 평균 시수를 받아 ' + cfg.hourBase + '점입니다.', '1·2학기 평균이 기준과 같으면 ' + cfg.hourBase + '점이고, 1시간마다 1점씩 더하거나 뺍니다. 최대 +' + cfg.hourMax + '점입니다.'];
+  L.push({ a: 1, k: 'h1', t: '1학기 주당 시수', h: '', type: 'num' }, { a: 1, k: 'h2', t: '2학기 주당 시수', h: '', type: 'num' });
   [1, 2].forEach(s => one(1, 'm' + s, '다교과 지도 ' + s + '학기', '한 학기 2과목 ' + R4(cfg.multi[1] / 2) + ', 3과목 ' + R4(cfg.multi[2] / 2) + (s === 1 ? ' (진독·진논·논술 제외)' : ''), [[0, '1과목'], [1, '2과목'], [2, '3과목 이상']]));
   L.push({ a: 1, k: 'subj', t: '지도 과목명', h: '2과목 이상이면 모두 적기', type: 'text' });
   [1, 2].forEach(s => one(1, 'c' + s, '진로창체 ' + s + '학기', '한 학기에 주당 1시간당 ' + R4(cfg.chang / 2) + '점', [0, 1, 2, 3, 4].map(x => [x, x + '시간'])));
