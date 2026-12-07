@@ -46,28 +46,28 @@ function norm(e) {
   return o;
 }
 const span = v => (v || 'N').slice(0, 1), hardId = v => (v || '').slice(2);
+const baseHours = (e, cfg) => e.job === '부장' && (hardId(e.lead1) === '교무' || e.base === '교무') ? cfg.baseLead : e.base === '진로' ? cfg.baseCareer : cfg.avg;
 function rowsFor(e, cfg) {
-  const j = e.job, L = [];
-  const pt = v => v ? ' (' + v + ')' : '';
+  const j = e.job, L = [], lib = e.base === '사서', lead = j === '부장' && hardId(e.lead1) === '교무';
   const one = (a, k, t, h, o, doc) => L.push({ a, k, t, h, type: 'one', o, doc });
-  one(0, 'job', '보직', '', Object.keys(cfg.jobs).map(x => [x, x]));
-  if (j === '부장') one(0, 'lead1', '부장 곤란업무', cfg.lead + '점', [['N', '해당 없음'], ...cfg.leadPick.map(x => ['Y:' + x.id, leadName(x.v)]), ['Y:대신', '계원의 곤란업무를 대신 맡음 (' + cfg.sub + '점)']]);
+  one(0, 'job', '보직', Object.entries(cfg.jobs).map(x => x.join(' ')).join(', '), Object.keys(cfg.jobs).map(x => [x, x]));
+  if (j === '부장') one(0, 'lead1', '부장 곤란업무', '곤란업무 부장 ' + cfg.lead + '점, 계원 업무를 대신 맡으면 ' + cfg.sub + '점', [['N', '해당 없음'], ...cfg.leadPick.map(x => ['Y:' + x.id, leadName(x.v)]), ['Y:대신', '계원의 곤란업무를 대신 맡음']]);
   else if (j) L.push({ a: 0, k: 'hard1', t: '곤란업무', h: '1년 ' + cfg.hard + '점, 한 학기 ' + cfg.hard / 2 + '점', type: 'hard', o: [['', '해당 없음'], ...cfg.hardPick.map(x => [x.id, x.s])] });
-  L.push({ a: 0, k: 'plus', t: '가산점', h: '해당하는 것 모두', type: 'many', o: Object.keys(cfg.plus).map(x => [x, x + pt(cfg.plus[x])]), doc: (e.plus || []).includes('공모사업 유치') && '사업 지정 공문' });
-  one(0, 'club', '동아리·계발활동', '한 학기 ' + cfg.club + '점', [['없음', '없음'], ['1학기', '1학기만'], ['2학기', '2학기만'], ['1년', '1년']]);
+  L.push({ a: 0, k: 'plus', t: '가산점', h: (new Set(Object.values(cfg.plus)).size === 1 ? '각 ' + Object.values(cfg.plus)[0] + '점' : Object.entries(cfg.plus).map(x => x.join(' ')).join(', ')) + ', 해당하는 것 모두', type: 'many', o: Object.keys(cfg.plus).map(x => [x, x]), doc: (e.plus || []).includes('공모사업 유치') && '사업 지정 공문' });
+  one(0, 'club', '동아리·계발활동', '1년 ' + cfg.club * 2 + '점, 한 학기 ' + cfg.club + '점', [['없음', '없음'], ['1학기', '1학기만'], ['2학기', '2학기만'], ['1년', '1년']]);
   if (cfg.autoJobs.includes(j)) one(0, 'auto', '자율동아리·소인수강좌', '1개당 ' + cfg.auto + '점, 최대 ' + cfg.autoMax + '점', [0, 1, 2, 3, 4, 5].map(x => [x, x === 5 ? '5개 이상' : x + '개']));
-  L.push({ a: 1, k: 'h1', t: '1학기 주당 시수', h: '평균 ' + cfg.avg + '시간 기준', type: 'num' }, { a: 1, k: 'h2', t: '2학기 주당 시수', h: '1시간마다 1점, 최대 +' + cfg.hourMax, type: 'num' });
-  one(1, 'base', '시수 기준', '교무부장은 자동으로 ' + cfg.baseLead + '시간', [['', '일반'], ...(j === '부장' && !cfg.leadPick.some(x => x.id === '교무') ? [['교무', '교무부장 (' + cfg.baseLead + '시간)']] : []), ['진로', '진로교사 (' + cfg.baseCareer + '시간)'], ['사서', '사서·보건교사 (평균 부여)']]);
-  [1, 2].forEach(s => one(1, 'm' + s, '다교과 지도 ' + s + '학기', s === 1 ? '진독·진논·논술 제외' : '1년 기준 2과목 ' + cfg.multi[1] + ', 3과목 ' + cfg.multi[2], [[0, '1과목'], [1, '2과목'], [2, '3과목 이상']]));
+  L.push({ a: 1, k: 'h1', t: '1학기 주당 시수', h: lib ? '시수와 관계없이 ' + cfg.hourBase + '점' : '기준 ' + baseHours(e, cfg) + '시간' + (lead ? ' (교무부장)' : e.base === '진로' ? ' (진로교사)' : ''), type: 'num' }, { a: 1, k: 'h2', t: '2학기 주당 시수', h: lib ? '평균 시수 부여' : '기본 ' + cfg.hourBase + '점, 1시간마다 ±1점, 최대 +' + cfg.hourMax, type: 'num' });
+  one(1, 'base', '시수 기준', lead ? '교무부장이라 ' + cfg.baseLead + '시간이 자동으로 적용됩니다' : '일반 ' + cfg.avg + ', 교무부장 ' + cfg.baseLead + '(자동), 진로교사 ' + cfg.baseCareer + '시간', [['', '일반'], ...(j === '부장' && !cfg.leadPick.some(x => x.id === '교무') ? [['교무', '교무부장 (' + cfg.baseLead + '시간)']] : []), ['진로', '진로교사 (' + cfg.baseCareer + '시간)'], ['사서', '사서·보건교사 (평균 부여)']]);
+  [1, 2].forEach(s => one(1, 'm' + s, '다교과 지도 ' + s + '학기', '한 학기 2과목 ' + R4(cfg.multi[1] / 2) + ', 3과목 ' + R4(cfg.multi[2] / 2) + (s === 1 ? ' (진독·진논·논술 제외)' : ''), [[0, '1과목'], [1, '2과목'], [2, '3과목 이상']]));
   L.push({ a: 1, k: 'subj', t: '지도 과목명', h: '2과목 이상이면 모두 적기', type: 'text' });
-  [1, 2].forEach(s => one(1, 'c' + s, '진로창체 ' + s + '학기', '주당 시간, 1년 평균 1시간에 ' + cfg.chang + '점', [0, 1, 2, 3, 4].map(x => [x, x + '시간'])));
-  L.push({ a: 1, k: 'open', t: '수업공개', h: '해당하는 것 모두', type: 'many', o: OPEN.map((x, i) => [x, x + pt(cfg.open[i])]), doc: (e.open || []).length > 0 && '공문' });
-  if (j === '담임') one(2, 'att', '학급 출석률', 'NEIS 출결통계', [[0, '97.5% 이상' + pt(cfg.att[0])], [1, '95~97.4%' + pt(cfg.att[1])], [2, '95% 미만' + pt(cfg.att[2])]]);
-  const list = (n, p) => n.map((x, i) => [i, x + pt(p[i])]);
-  one(3, 'res', '연구참여', '세미나·박람회·설명회·연구회', list(['없음', '1회', '2회 이상', '연간 연구회'], cfg.res), e.res > 0 && '공문·참여사진');
-  one(3, 'plc', '외부 전문적 학습공동체', '교내 교과별 전학공 제외', list(['10시간 미만', '10~14시간', '15~19시간', '20시간 이상'], cfg.plc), e.plc > 0 && '관련 공문');
-  one(3, 'tr', '직무연수', '해당 연도 1~12월', list(['40시간 미만', '40~59', '60~79', '80~99', '100시간 이상'], cfg.tr), e.tr > 0 && 'NEIS 연수시간 출력물');
-  one(3, 'aw', '포상', '연공서열순 상 제외, 가장 높은 것 하나', list(['없음', '교육장·시장', '교육감', '교육부장관'], cfg.aw), e.aw > 0 && '상장 사본');
+  [1, 2].forEach(s => one(1, 'c' + s, '진로창체 ' + s + '학기', '한 학기에 주당 1시간당 ' + R4(cfg.chang / 2) + '점', [0, 1, 2, 3, 4].map(x => [x, x + '시간'])));
+  L.push({ a: 1, k: 'open', t: '수업공개', h: '관내 ' + cfg.open[0] + ', 교내 ' + cfg.open[1] + ', 컨설팅 ' + cfg.open[2] + ', 해당하는 것 모두', type: 'many', o: OPEN.map(x => [x, x]), doc: (e.open || []).length > 0 && '공문' });
+  if (j === '담임') one(2, 'att', '학급 출석률', '97.5% 이상 ' + cfg.att[0] + ', 95% 이상 ' + cfg.att[1] + ', 95% 미만 ' + cfg.att[2] + ' (NEIS 출결통계)', [[0, '97.5% 이상'], [1, '95~97.4%'], [2, '95% 미만']]);
+  const list = n => n.map((x, i) => [i, x]);
+  one(3, 'res', '연구참여', '1회 ' + cfg.res[1] + ', 2회 이상 ' + cfg.res[2] + ', 연간 연구회 ' + cfg.res[3] + ' (세미나·박람회·설명회)', list(['없음', '1회', '2회 이상', '연간 연구회'], cfg.res), e.res > 0 && '공문·참여사진');
+  one(3, 'plc', '외부 전문적 학습공동체', '10시간 ' + cfg.plc[1] + ', 15시간 ' + cfg.plc[2] + ', 20시간 ' + cfg.plc[3] + ' (교내 교과별 제외)', list(['10시간 미만', '10~14시간', '15~19시간', '20시간 이상'], cfg.plc), e.plc > 0 && '관련 공문');
+  one(3, 'tr', '직무연수', '40시간 ' + cfg.tr[1] + ', 60시간 ' + cfg.tr[2] + ', 80시간 ' + cfg.tr[3] + ', 100시간 ' + cfg.tr[4] + ' (1~12월)', list(['40시간 미만', '40~59', '60~79', '80~99', '100시간 이상'], cfg.tr), e.tr > 0 && 'NEIS 연수시간 출력물');
+  one(3, 'aw', '포상', '교육장·시장 ' + cfg.aw[1] + ', 교육감 ' + cfg.aw[2] + ', 장관 ' + cfg.aw[3] + ' (연공서열순 상 제외, 가장 높은 것 하나)', list(['없음', '교육장·시장', '교육감', '교육부장관'], cfg.aw), e.aw > 0 && '상장 사본');
   return L;
 }
 function blank() { return { lead1: 'N', hard1: 'N', plus: [], auto: 0, base: '', open: [], subj: '', memo: '' }; }
@@ -99,7 +99,7 @@ function score(e, cfg, adj) {
   p.plus = (e.plus || []).reduce((a, x) => a + (cfg.plus[x] || 0), 0);
   p.club = { '1학기': 1, '2학기': 1, '1년': 2 }[e.club] * cfg.club || 0;
   p.auto = cfg.autoJobs.includes(j) ? Math.min(cfg.autoMax, n(e.auto) * cfg.auto) : 0;
-  const base = () => j === '부장' && (l === '교무' || e.base === '교무') ? cfg.baseLead : e.base === '진로' ? cfg.baseCareer : cfg.avg;
+  const base = () => baseHours(e, cfg);
   const diff = e.base === '사서' ? 0 : (n(e.h1) + n(e.h2) - 2 * base()) / 2;
   const ready = e.base === '사서' || (e.h1 !== undefined && e.h1 !== '' && e.h2 !== undefined && e.h2 !== '');
   p.h2 = ready ? cfg.hourBase + Math.min(cfg.hourMax, diff) : 0;
