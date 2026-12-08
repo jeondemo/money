@@ -112,6 +112,7 @@ function missing(e, cfg) {
   });
 }
 function preDiff(r, e, pre) {
+  if (pre && r.k === 'club' && pre.club !== undefined) return { t: '현황표 ' + (pre.club || '담당 없음'), bad: !!e.club && (e.club === '없음') !== !pre.club };
   if (!pre || !/^[hmc][12]$/.test(r.k) || pre[r.k] === undefined) return '';
   return { t: '시간표 ' + showVal(r, pre[r.k]), bad: e[r.k] !== undefined && e[r.k] !== '' && Number(e[r.k]) !== pre[r.k] };
 }
