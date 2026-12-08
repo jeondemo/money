@@ -44,6 +44,7 @@ function norm(e) {
     if (!isNew(a) && (a !== undefined || b !== undefined)) o[k + '1'] = !a && !b ? 'N' : (k === 'lead' || (a && b) ? 'Y:' : a ? '1:' : '2:') + (a || b);
     delete o[k + '2'];
   });
+  if (Array.isArray(o.plus)) o.plus = o.plus.map(x => x === '파견교사|h' ? '파견교사' : x);
   return o;
 }
 const span = v => (v || 'N').slice(0, 1), hardId = v => (v || '').slice(2);

@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>성과상여금 평가표</title>
-<link rel="stylesheet" href="style.css?v=1208-2">
+<link rel="stylesheet" href="style.css?v=1208-3">
 </head>
 <body>
 <div id="app"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1208-2"></script>
+<script src="common.js?v=1208-3"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusT') || '', me = null, e = {}, cfg = DEFAULT_CFG, bad = [], timer = 0, saving = Promise.resolve(), saveFail = false, replies = {}, busy = false, infoEdit = false, helpOpen = new Set();
@@ -58,7 +58,7 @@ function draw() {
   const box = (d, t, c, on) => `<label class="row" style="gap:8px;min-height:36px"><input type="checkbox" ${d} ${c ? 'checked' : ''} ${on ? '' : 'disabled'}>${t}</label>`;
   const half = (r, on) => {
     const v = e[r.k];
-    if (r.k === 'plus') return (v || []).length ? `<div class="row" style="width:100%;gap:4px 20px">${v.map(x => box(`data-hp="${esc(plusName(x))}" data-f="hp:${esc(plusName(x))}"`, esc(plusName(x)) + ' 한 학기만', x !== plusName(x), on)).join('')}</div>` : '';
+    if (r.k === 'plus') return (v || []).some(x => x !== '파견교사') ? `<div class="row" style="width:100%;gap:4px 20px">${v.filter(x => x !== '파견교사').map(x => box(`data-hp="${esc(plusName(x))}" data-f="hp:${esc(plusName(x))}"`, esc(plusName(x)) + ' 한 학기만', x !== plusName(x), on)).join('')}</div>` : '';
     if (!canHalf(e, r.k)) return '';
     const h = isHalf(r.k, v);
     return `<div class="row" style="width:100%;gap:8px">${box(`data-hf="${r.k}" data-f="hf:${r.k}"`, r.k === 'job' ? '한 학기만 맡았습니다 (학기마다 보직이 다름)' : '한 학기만 맡았습니다', h, on)}${r.k === 'job' && h ? `<div class="row" style="width:100%;gap:8px"><span>1학기 <b>${esc(optVal('job', v))}</b>, 2학기는</span>${r.o.filter(o => o[0] !== optVal('job', v)).map(o => `<button type="button" class="opt" data-f="j2:${o[0]}" data-j2="${o[0]}" aria-pressed="${jobs(e)[1] === o[0]}" ${on ? '' : 'disabled'}>${o[1]}</button>`).join('')}</div>` : ''}</div>`;
@@ -84,7 +84,7 @@ function draw() {
   <aside class="side card pad"><span>내 총점</span><div class="total" data-s="t"></div>${AREA.map((t, i) => `<div class="kv"><span>${t}</span><b data-s="${i}"></b></div>`).join('')}
   ${me.adj ? `<p class="small" style="margin-top:12px">담당자 조정 ${me.adj.v > 0 ? '+' : ''}${esc(me.adj.v)}점: ${esc(me.adj.why)}</p>` : ''}
   <div style="display:grid;gap:10px;margin-top:20px">${st === '제출' ? (me.req ? '' : '<button data-a="recall">제출 취소하고 고치기</button>') : st === '완료' || (st !== '수정요청' && closed()) ? '' : `<button class="main" data-a="submit">${st === '수정요청' ? '다시 제출하기' : '제출하기'}</button>`}</div>
-  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p><p class="small sub" style="margin-top:6px">버전 1208-2</p></aside></div></main>`;
+  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p><p class="small sub" style="margin-top:6px">버전 1208-3</p></aside></div></main>`;
   sums();
   if (focus) { const f = $(`[data-f="${focus}"]`); if (f) f.focus({ preventScroll: true }); }
 }
