@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>성과상여금 평가표</title>
-<link rel="stylesheet" href="style.css?v=1208-3">
+<link rel="stylesheet" href="style.css?v=1208-5">
 </head>
 <body>
 <div id="app"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1208-3"></script>
+<script src="common.js?v=1208-5"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusT') || '', me = null, e = {}, cfg = DEFAULT_CFG, bad = [], timer = 0, saving = Promise.resolve(), saveFail = false, replies = {}, busy = false, infoEdit = false, helpOpen = new Set();
@@ -32,9 +32,9 @@ function change() {
   $('form').onsubmit = ev => { ev.preventDefault(); const f = ev.target; if (f.a.value !== f.b.value) return toast('두 비밀번호가 서로 다릅니다.'); once(async () => { setToken((await api('changePw', { pw: f.a.value }, token)).token); await load(); }); };
 }
 async function load() { take(await api('load', {}, token)); }
-function take(d) { d.entry = norm(d.entry); if (d.req) d.req = d.req.filter(x => !/^(hard|lead)2$/.test(x.key)); me = d; cfg = mergeCfg(d.cfg); e = { ...blank(), ...d.entry }; bad = []; replies = {}; saveFail = false; infoEdit = false; draw(); }
-const closed = () => cfg.accepting === false && me.kind !== '테스트';
-const testBar = () => me.kind === '테스트' ? '<p class="msg"><b>관리자 테스트 화면입니다.</b> 여기서 입력한 내용은 인원과 등급에 들어가지 않습니다.</p>' : '';
+function take(d) { d.entry = oneSem(norm(d.entry), d.info.term); if (d.req) d.req = d.req.filter(x => !/^(hard|lead)2$/.test(x.key)); me = d; cfg = mergeCfg(d.cfg); e = oneSem({ ...blank(), ...d.entry }, d.info.term); bad = []; replies = {}; saveFail = false; infoEdit = false; draw(); }
+const closed = () => cfg.accepting === false && me.kind !== '테스트' && !me.proxy;
+const testBar = () => me.proxy ? `<div class="msg row"><span class="grow"><b>관리자가 ${esc(me.name)} 선생님 평가표를 대신 작성하는 화면입니다.</b> 처리 기록에 "관리자 (대신 작성)"으로 남습니다.</span><button class="warn" data-a="back">관리자 화면으로 돌아가기</button></div>` : me.kind === '테스트' ? '<p class="msg"><b>관리자 테스트 화면입니다.</b> 여기서 입력한 내용은 인원과 등급에 들어가지 않습니다.</p>' : '';
 const asks = () => me.status === '수정요청' ? me.req || [] : [];
 const allOpen = () => asks().some(x => x.key === 'job');
 const can = k => ['미제출', '작성중'].includes(me.status) ? !closed() : me.status === '수정요청' && (allOpen() || asks().some(x => x.key === k));
@@ -57,6 +57,7 @@ function draw() {
   const ptBox = k => `<div class="p" data-p="${k}"></div>`, autoRows = i => auto.filter(x => x[0] === i).map(x => `<div class="q"><div class="t"><b>${x[2]}</b><br><span class="sub small">${esc(x[3])}</span></div><div class="o"></div>${ptBox(x[1])}</div>`).join('');
   const box = (d, t, c, on) => `<label class="row" style="gap:8px;min-height:36px"><input type="checkbox" ${d} ${c ? 'checked' : ''} ${on ? '' : 'disabled'}>${t}</label>`;
   const half = (r, on) => {
+    if (e.one) return '';
     const v = e[r.k];
     if (r.k === 'plus') return (v || []).some(x => x !== '파견교사') ? `<div class="row" style="width:100%;gap:4px 20px">${v.filter(x => x !== '파견교사').map(x => box(`data-hp="${esc(plusName(x))}" data-f="hp:${esc(plusName(x))}"`, esc(plusName(x)) + ' 한 학기만', x !== plusName(x), on)).join('')}</div>` : '';
     if (!canHalf(e, r.k)) return '';
@@ -70,7 +71,7 @@ function draw() {
     const a = ask(r.k), on = can(r.k), v = e[r.k];
     const ctl = r.type === 'num' ? `<input type="number" min="0" max="40" step="0.5" style="width:120px" data-f="${r.k}" aria-label="${r.t}" value="${esc(v)}" ${on ? '' : 'disabled'}>`
       : r.type === 'text' ? `<input type="text" maxlength="300" style="width:100%" data-f="${r.k}" aria-label="${r.t}" value="${esc(v)}" ${on ? '' : 'disabled'}>`
-      : r.type === 'hard' ? r.o.map((o, i) => `<button type="button" class="opt" data-f="${r.k}:${i}" data-k="${r.k}" data-i="${i}" aria-pressed="${o[0] ? hardId(v) === o[0] : v === 'N'}" ${on ? '' : 'disabled'}>${esc(o[1])}</button>`).join('') + (hardId(v) ? `<div class="row" style="width:100%;gap:8px;min-height:44px"><label class="row" style="gap:8px"><input type="checkbox" data-half="${r.k}" data-f="half" ${span(v) === 'Y' ? '' : 'checked'} ${on ? '' : 'disabled'}>한 학기만 맡았습니다</label>${span(v) === 'Y' ? '' : [1, 2].map(n => `<button type="button" class="opt" data-f="span:${n}" data-span="${n}" data-sk="${r.k}" aria-pressed="${span(v) === String(n)}" ${on ? '' : 'disabled'}>${n}학기</button>`).join('')}</div>` : '')
+      : r.type === 'hard' ? r.o.map((o, i) => `<button type="button" class="opt" data-f="${r.k}:${i}" data-k="${r.k}" data-i="${i}" aria-pressed="${o[0] ? hardId(v) === o[0] : v === 'N'}" ${on ? '' : 'disabled'}>${esc(o[1])}</button>`).join('') + (hardId(v) && !e.one ? `<div class="row" style="width:100%;gap:8px;min-height:44px"><label class="row" style="gap:8px"><input type="checkbox" data-half="${r.k}" data-f="half" ${span(v) === 'Y' ? '' : 'checked'} ${on ? '' : 'disabled'}>한 학기만 맡았습니다</label>${span(v) === 'Y' ? '' : [1, 2].map(n => `<button type="button" class="opt" data-f="span:${n}" data-span="${n}" data-sk="${r.k}" aria-pressed="${span(v) === String(n)}" ${on ? '' : 'disabled'}>${n}학기</button>`).join('')}</div>` : '')
       : (r.type === 'many' ? `<button type="button" class="opt" data-f="${r.k}:none" data-none="${r.k}" aria-pressed="${!!v && !v.length}" ${on ? '' : 'disabled'}>해당 없음</button>` : '') + r.o.map((o, i) => `<button type="button" class="opt" data-f="${r.k}:${i}" data-k="${r.k}" data-i="${i}" aria-pressed="${r.type === 'many' ? plusHas(v, o[0]) : optVal(r.k, v) === o[0]}" ${on ? '' : 'disabled'}>${esc(o[1])}</button>`).join('');
     return `<div class="q ${a ? 'ask' : bad.includes(r.k) ? 'bad' : ''}" id="q-${r.k}" role="group" aria-label="${r.t}"><div class="t"><b>${r.t}</b><br><span class="sub small">${esc(r.h)}${r.doc ? (r.h ? '<br>' : '') + '증빙: ' + r.doc : ''}</span></div>
     <div class="o">${!a && bad.includes(r.k) ? `<p class="need">${r.type === 'num' || r.type === 'text' ? '입력해 주세요' : (r.type === 'hard' && hardId(v)) ? '1학기인지 2학기인지 골라 주세요' : r.k === 'job' && v ? '2학기 보직을 골라 주세요' : '아직 선택하지 않았습니다'}</p>` : ''}${a ? `<p class="msg" style="width:100%"><b>담당자:</b> ${esc(a.msg)}<br><span class="small">제출한 값: ${esc(showVal(r, me.entry[r.k]))}</span></p>` : ''}${ctl}${half(r, on)}${r.note ? `<p class="sub small" style="width:100%">${r.note.map(esc).join('<br>')}</p>` : ''}${a ? `<input type="text" maxlength="500" style="width:100%" data-reply="${r.k}" aria-label="담당자에게 답하기" placeholder="제출한 값이 맞다면 이유를 적어 주세요 (고쳤으면 비워도 됩니다)" value="${esc(replies[r.k])}">` : ''}</div>${ptBox(r.k)}</div>`;
@@ -78,20 +79,20 @@ function draw() {
   const hidden = asks().filter(a => !rows.some(r => r.k === a.key));
   app.innerHTML = `<header><strong>성과상여금 평가표</strong><span class="r">${esc(me.name)} 선생님</span><button data-a="out">나가기</button></header>
   <main>${testBar()}<div class="row"><div class="grow"><h1>${head[0]}</h1><p class="sub" style="margin-top:6px">${head[1]}</p></div><span>생년월일 <b>${esc(me.info.birth)}</b> · 과목 <b>${esc(me.info.subj)}</b></span>${['제출', '완료'].includes(st) ? '' : '<button data-a="info">고치기</button>'}</div>
-  ${hidden.map(a => `<p class="msg"><b>담당자:</b> ${esc(a.msg)}</p>`).join('')}
+  ${e.one ? `<p class="ok"><b>${e.one}학기만 근무한 평가표입니다.</b> ${e.one}학기 자료만 입력하면 나누지 않고 그대로 1년 자료로 계산합니다.</p>` : ''}${hidden.map(a => `<p class="msg"><b>담당자:</b> ${esc(a.msg)}</p>`).join('')}
   <div class="two"><div class="big">${rows.some(r => ask(r.k)) ? `<section class="card sec"><h2>고칠 항목</h2>${rows.filter(r => ask(r.k)).map(q).join('')}</section>` : ''}${AREA.map((t, i) => `<section class="card sec"><h2><span>${t} <span class="sub small">${i === 3 ? 10 : 30}점</span>${helpBtn(i)}</span><span class="sum"><span class="small">합계</span> <span data-s="${i}"></span></span></h2>${help(i)}${autoRows(i) + rows.filter(r => r.a === i && !ask(r.k)).map(q).join('') || `<p class="pad sub" style="border-top:1px solid #e1e8ea">${e.job ? (rows.some(r => r.a === i) ? '위의 고칠 항목에 있습니다.' : '입력할 내용이 없습니다.') : '보직을 먼저 골라 주세요.'}</p>`}</section>`).join('')}
   <label class="card pad"><b>담당자에게 남길 말</b> <span class="sub small">(선택)</span><textarea rows="2" maxlength="1000" data-f="memo" style="margin-top:8px" ${can('memo') ? '' : 'disabled'}>${esc(e.memo)}</textarea></label></div>
   <aside class="side card pad"><span>내 총점</span><div class="total" data-s="t"></div>${AREA.map((t, i) => `<div class="kv"><span>${t}</span><b data-s="${i}"></b></div>`).join('')}
   ${me.adj ? `<p class="small" style="margin-top:12px">담당자 조정 ${me.adj.v > 0 ? '+' : ''}${esc(me.adj.v)}점: ${esc(me.adj.why)}</p>` : ''}
-  <div style="display:grid;gap:10px;margin-top:20px">${st === '제출' ? (me.req ? '' : '<button data-a="recall">제출 취소하고 고치기</button>') : st === '완료' || (st !== '수정요청' && closed()) ? '' : `<button class="main" data-a="submit">${st === '수정요청' ? '다시 제출하기' : '제출하기'}</button>`}</div>
-  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p><p class="small sub" style="margin-top:6px">버전 1208-3</p></aside></div></main>`;
+  <div style="display:grid;gap:10px;margin-top:20px">${st === '제출' ? (me.req && !me.proxy ? '' : '<button data-a="recall">제출 취소하고 고치기</button>') : st === '완료' || (st !== '수정요청' && closed()) ? '' : `<button class="main" data-a="submit">${st === '수정요청' ? '다시 제출하기' : '제출하기'}</button>`}</div>
+  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p><p class="small sub" style="margin-top:6px">버전 1208-5</p></aside></div></main>`;
   sums();
   if (focus) { const f = $(`[data-f="${focus}"]`); if (f) f.focus({ preventScroll: true }); }
 }
 function sums() {
   const s = score(e, cfg, me.adj), f = x => String(R4(x)), base = ['job', 'h2', 'life', 'pro'];
   app.querySelectorAll('[data-p]').forEach(x => {
-    const k = x.dataset.p; if (['h1', 'base', 'subj'].includes(k)) return;
+    const k = x.dataset.p === 'h1' && e.one === '1' ? 'h2' : x.dataset.p; if (['h1', 'base', 'subj'].includes(k)) return;
     const v = k === 'adj' ? me.adj.v : s.p[k] || 0, d = R4(v - cfg.hourBase);
     x.className = 'p' + (v ? ' on' : ''); x.textContent = (v > 0 && !base.includes(k) ? '+' : '') + f(v);
     if (k === 'h2' && v) x.insertAdjacentHTML('beforeend', `<small>기본 ${cfg.hourBase} ${d < 0 ? '−' : '+'} ${Math.abs(d)}</small>`);
@@ -107,6 +108,7 @@ function skipped(el) {
   return missing(e, cfg).filter(x => x.a < a);
 }
 function edited(k) {
+  e = oneSem(e, me.info.term);
   bad = bad.filter(x => x !== k);
   if (!['미제출', '작성중'].includes(me.status)) return;
   clearTimeout(timer); saveFail = true; const s = document.getElementById('saved'); if (s) s.textContent = '저장 중…';
@@ -128,7 +130,7 @@ app.addEventListener('input', ev => {
   else if (t.dataset.hf) { const k = t.dataset.hf; e[k] = setHalf(k, e[k], t.checked); edited(k); draw(); }
   else if (t.dataset.hp) { e.plus = e.plus.map(x => plusName(x) === t.dataset.hp ? t.dataset.hp + (t.checked ? '|h' : '') : x); edited('plus'); draw(); }
   else if (t.dataset.half) { e[t.dataset.half] = (t.checked ? '0:' : 'Y:') + hardId(e[t.dataset.half]); edited(t.dataset.half); draw(); }
-  else if (t.dataset.f && me) { e[t.dataset.f] = t.type === 'number' ? (t.value === '' ? '' : Number(t.value)) : t.value; sums(); edited(t.dataset.f); }
+  else if (t.dataset.f && me) { e[t.dataset.f] = t.type === 'number' ? (t.value === '' ? '' : Number(t.value)) : t.value; edited(t.dataset.f); sums(); }
 });
 app.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b || !me || busy) return;
@@ -147,12 +149,13 @@ app.addEventListener('click', ev => {
   if (a === 'out') once(async () => { await flush(); if (saveFail && !confirm('저장하지 못한 내용이 있습니다. 그래도 나갈까요?')) return; setToken(''); login(); });
   if (a === 'info') once(async () => { await flush(); if (saveFail) return toast('작성한 내용을 먼저 저장해야 합니다. 잠시 뒤 다시 눌러 주세요.'); if (me.status !== '수정요청') await load(); infoEdit = true; draw(); });
   if (a === 'recall') once(async () => take(await api('recall', {}, token)));
+  if (a === 'back') return flush().then(() => { if (saveFail) return toast('저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.', true); setToken(''); window.close(); });
   if (a === 'submit') {
     const m = missing(e, cfg); if (m.length) return need(m);
     const same = asks().filter(x => JSON.stringify(me.entry[x.key]) === JSON.stringify(e[x.key]) && !(replies[x.key] || '').trim());
     if (same.length && !allOpen()) { document.getElementById('q-' + same[0].key)?.scrollIntoView({ block: 'center' }); return toast('값을 고치거나, 제출한 값이 맞는 이유를 적어 주세요.'); }
     if (!confirm('총점 ' + fmt(score(e, cfg, me.adj).total) + '점으로 제출할까요?')) return;
-    once(async () => { clearTimeout(timer); await saving; const d = await api('submit', { entry: e, replies, rev: me.rev }, token); take(d); scrollTo(0, 0); toast('제출했습니다.'); });
+    once(async () => { clearTimeout(timer); await saving; const d = await api('submit', { entry: e, replies, rev: me.rev }, token); take(d); scrollTo(0, 0); toast(me.proxy ? '제출했습니다. 관리자 화면에서 확인 완료를 눌러 주세요.' : '제출했습니다.'); });
   }
 });
 addEventListener('beforeunload', ev => { if (me && saveFail) ev.preventDefault(); });

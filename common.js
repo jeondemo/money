@@ -47,6 +47,20 @@ function norm(e) {
   if (Array.isArray(o.plus)) o.plus = o.plus.map(x => x === '파견교사|h' ? '파견교사' : x);
   return o;
 }
+function oneSem(e, t) {
+  const o = { ...e }; delete o.one;
+  if (t !== '1' && t !== '2') return o;
+  const u = t === '1' ? '2' : '1';
+  o.one = t;
+  ['h', 'm', 'c'].forEach(k => { if (o[k + t] === undefined) delete o[k + u]; else o[k + u] = o[k + t]; });
+  if (String(o.job || '').includes('>')) { const j = o.job.split('>'); o.job = j[t - 1] || j[0]; }
+  if (hardId(o.hard1)) o.hard1 = span(o.hard1) === u ? 'N' : 'Y:' + hardId(o.hard1);
+  if (span(o.lead1) === 'H') o.lead1 = 'Y:' + hardId(o.lead1);
+  if (isHalf('club', o.club)) o.club = '1년';
+  if (isHalf('auto', o.auto)) o.auto = parseInt(o.auto);
+  if (Array.isArray(o.plus)) o.plus = o.plus.map(plusName);
+  return o;
+}
 const span = v => (v || 'N').slice(0, 1), hardId = v => (v || '').slice(2);
 const jobs = e => String(e.job || '').split('>').filter(Boolean), hasJob = (e, x) => jobs(e).includes(x), jobLast = e => jobs(e).slice(-1)[0], mixed = e => jobs(e).length > 1;
 const jobText = e => jobs(e).join('→');
@@ -78,8 +92,12 @@ function rowsFor(e, cfg) {
   one(3, 'res', '연구참여', '1회 ' + cfg.res[1] + ', 2회 이상 ' + cfg.res[2] + ', 연간 연구회 ' + cfg.res[3] + ' (세미나·박람회·설명회)', list(['없음', '1회', '2회 이상', '연간 연구회'], cfg.res), e.res > 0 && '공문·참여사진');
   one(3, 'plc', '외부 전문적 학습공동체', '10시간 ' + cfg.plc[1] + ', 15시간 ' + cfg.plc[2] + ', 20시간 ' + cfg.plc[3] + ' (교내 교과별 제외)', list(['10시간 미만', '10~14시간', '15~19시간', '20시간 이상'], cfg.plc), e.plc > 0 && '관련 공문');
   one(3, 'tr', '직무연수', '40시간 ' + cfg.tr[1] + ', 60시간 ' + cfg.tr[2] + ', 80시간 ' + cfg.tr[3] + ', 100시간 ' + cfg.tr[4] + ' (1~12월)', list(['40시간 미만', '40~59', '60~79', '80~99', '100시간 이상'], cfg.tr), e.tr > 0 && 'NEIS 연수시간 출력물');
+  if (e.one) L.forEach(r => {
+    if (r.k === 'hard1') r.h = cfg.hard + '점'; if (r.k === 'club') r.h = cfg.club * 2 + '점';
+    if (/^m[12]$/.test(r.k)) r.h = '2과목 ' + cfg.multi[1] + ', 3과목 ' + cfg.multi[2] + ' (진독·진논·논술 제외)'; if (/^c[12]$/.test(r.k)) r.h = '주당 1시간당 ' + cfg.chang + '점';
+  });
   one(3, 'aw', '포상', '교육장·시장 ' + cfg.aw[1] + ', 교육감 ' + cfg.aw[2] + ', 장관 ' + cfg.aw[3] + ' (연공서열순 상 제외, 가장 높은 것 하나)', list(['없음', '교육장·시장', '교육감', '교육부장관'], cfg.aw), e.aw > 0 && '상장 사본');
-  return L;
+  return e.one ? L.filter(r => !/^[hmc][12]$/.test(r.k) || r.k[1] === e.one) : L;
 }
 function blank() { return { subj: '', memo: '' }; }
 function missing(e, cfg) {
@@ -119,6 +137,7 @@ function score(e, cfg, adj) {
   p.h2 = ready ? cfg.hourBase + Math.min(cfg.hourMax, diff) : 0;
   p.m1 = (cfg.multi[e.m1] || 0) / 2; p.m2 = (cfg.multi[e.m2] || 0) / 2;
   p.c1 = n(e.c1) * cfg.chang / 2; p.c2 = n(e.c2) * cfg.chang / 2;
+  if (e.one) ['m', 'c'].forEach(k => { const v = p[k + 1] + p[k + 2]; p[k + 1] = p[k + 2] = 0; p[k + e.one] = v; });
   p.open = (e.open || []).reduce((a, x) => a + (cfg.open[OPEN.indexOf(x)] || 0), 0);
   p.life = avgJob(cfg.life); p.att = hasJob(e, '담임') ? (cfg.att[e.att] || 0) / J.length : 0;
   p.pro = cfg.pro;
@@ -156,4 +175,4 @@ async function api(action, data, token) {
   if (!r.ok) { const e = new Error(r.error); e.code = r.code; throw e; }
   return r.data;
 }
-if (typeof module !== 'undefined') module.exports = { norm, quota, DEFAULT_CFG, score, rank, rowsFor, missing, blank };
+if (typeof module !== 'undefined') module.exports = { norm, quota, DEFAULT_CFG, score, rank, rowsFor, missing, blank, oneSem };
