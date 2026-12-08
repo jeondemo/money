@@ -10,14 +10,14 @@
 <meta name="theme-color" content="#0b3f4a">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=1208-8">
+<link rel="stylesheet" href="style.css?v=1208-9">
 </head>
 <body>
 <div id="app"></div>
 <div id="print"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1208-8"></script>
-<script src="xlsx.js?v=1208-8"></script>
+<script src="common.js?v=1208-9"></script>
+<script src="xlsx.js?v=1208-9"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusA') || '', P = [], cfg = DEFAULT_CFG, tab = 'home', filter = '', cur = '', flags = {}, pins = null, logs = null, busy = false, cfgTab = 'base', hd = null;
@@ -68,7 +68,7 @@ function checks() {
 }
 function draw() {
   const wait = writers().filter(p => p.status === '제출').length;
-  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1208-8</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main>`;
+  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1208-9</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main>`;
 }
 const VIEW = {
   home() {
@@ -303,8 +303,9 @@ function stripPages() {
   let out = ''; for (let i = 0; i < list.length; i += 3) out += `<div class="b4">${list.slice(i, i + 3).map(strip).join('')}</div>`;
   return out;
 }
-const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1208-8', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
+const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1208-9', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
 let tt = null;
+const TT_OFF = /^(진독|진논|논술|창공|환경)/, ttBase = s => s.split('|')[0], ttName = s => (TT_NAME[ttBase(s)] || ttBase(s)) + (s.includes('|') ? '(3학년)' : '');
 const TT_NAME = { 심국: '심화국어', 언매: '언어와 매체', 화작: '화법과 작문', 확통: '확률과 통계', 미적: '미적분' };
 function inflate(d) {
   let i = 0, bit = 0, n = 0, o = new Uint8Array(1 << 18), end = 0;
@@ -381,25 +382,30 @@ function readTT(L) {
     else if (x.s === undefined) { cell = cur && x.col && x.row ? [] : null; if (cell) cur.cells.push(cell); }
     else if (cell && x.l > 1) cell.push(x.s);
   });
-  return T.map(t => { const n = {}; let c = 0; t.cells.filter(x => x.length).forEach(x => { const s = x[x.length - 1].replace(/^[A-Z]_/, ''); /^창체/.test(s) ? c++ : n[s] = (n[s] || 0) + 1; }); return { name: t.name, n, c }; });
+  return T.map(t => {
+    const a = {}, b = {}, n = {}; let c = 0;
+    t.cells.filter(x => x.length).forEach(x => { const s = x[x.length - 1].replace(/^[A-Z]_/, ''), g = x.length > 1 ? Number((/^[123](?=\d\d)/.exec(x[0]) || [0])[0]) : 0; if (/^창체/.test(s)) c++; else { const o = g && cfg.year - g + 1 < 2025 ? b : a; o[s] = (o[s] || 0) + 1; } });
+    Object.keys(a).forEach(s => { n[s] = a[s]; }); Object.keys(b).forEach(s => { n[a[s] && !TT_OFF.test(s) ? s + '|3' : s] = (a[s] && TT_OFF.test(s) ? a[s] : 0) + b[s]; });
+    return { name: t.name, n, c };
+  });
 }
-const ttRows = () => tt.list.map(t => { const all = Object.keys(t.n), on = all.filter(x => !tt.off.has(x)); return { ...t, c0: t.c, c: Math.min(4, t.c), p: P.find(p => p.name === t.name && p.kind !== '테스트' && !fixedHealth(p, cfg)), h: all.reduce((a, x) => a + t.n[x], 0), k: on.length, m: Math.max(0, Math.min(2, on.length - 1)), names: on.map(x => TT_NAME[x] || x).join(', ') }; });
+const ttRows = () => tt.list.map(t => { const all = Object.keys(t.n), on = all.filter(x => !tt.off.has(ttBase(x))); return { ...t, c0: t.c, c: Math.min(4, t.c), p: P.find(p => p.name === t.name && p.kind !== '테스트' && !fixedHealth(p, cfg)), h: all.reduce((a, x) => a + t.n[x], 0), k: on.length, m: Math.max(0, Math.min(2, on.length - 1)), names: on.map(ttName).join(', ') }; });
 function ttCard() {
   if (!tt) return `<div class="card pad row"><div class="grow"><b>시간표로 시수 넣기</b><p class="sub small">교사 시간표 한글 파일(.hwp, .hwpx)을 올리면 수업시수, 과목 수, 창체 시수를 선생님마다 넣어 줍니다. 넣기 전에 표로 먼저 보여 드립니다.</p></div>${['1', '2'].map(s => `<label class="filebtn" tabindex="0">${s}학기 시간표 올리기<input type="file" accept=".hwp,.hwpx" data-ttfile="${s}" hidden></label>`).join('')}</div>`;
-  const R = ttRows(), ok = R.filter(x => x.p), go = ok.filter(x => !tt.skip.has(x.name)), no = R.filter(x => !x.p), miss = writers().filter(p => !ok.some(x => x.p.id === p.id) && p.info.term !== (tt.sem === '1' ? '2' : '1')), subs = [...new Set(ok.flatMap(x => Object.keys(x.n)))];
+  const R = ttRows(), ok = R.filter(x => x.p), go = ok.filter(x => !tt.skip.has(x.name)), no = R.filter(x => !x.p), miss = writers().filter(p => !ok.some(x => x.p.id === p.id) && p.info.term !== (tt.sem === '1' ? '2' : '1')), subs = [...new Set(ok.flatMap(x => Object.keys(x.n).map(ttBase)))];
   return `<section class="card pad" style="display:grid;gap:14px"><div class="row"><div class="grow"><h2>${tt.sem}학기 시간표 확인</h2><p class="sub small">${esc(tt.file)} · 명단과 이름이 같은 ${go.length}명에게 넣습니다. 아직 저장하지 않았습니다.</p></div><button data-a="ttNo">취소</button><button class="main" data-a="ttGo" ${go.length ? '' : 'disabled'}>${go.length}명에게 넣기</button></div>
   ${no.length ? `<p class="msg"><b>명단에 없어서 넣지 않는 이름:</b> ${no.map(x => esc(x.name)).join(', ')}<br><span class="small">새로 온 선생님이면 명단에 먼저 추가하고 시간표를 다시 올려 주세요.</span></p>` : ''}${miss.length ? `<p class="msg"><b>시간표에 없는 선생님:</b> ${miss.map(p => esc(p.name)).join(', ')}<br><span class="small">${tt.sem === '2' ? '8월에 퇴직했으면 아래 근무 기간을 "1학기만"으로' : '9월에 들어왔으면 아래 근무 기간을 "2학기만"으로'} 바꿔 주세요. 아니면 직접 입력해야 합니다.</span></p>` : ''}
-  <div><b>과목 수에서 뺄 과목</b> <span class="sub small">색이 칠해진 과목은 과목 수에서 빠지고 수업시수에는 들어갑니다. 누르면 바뀝니다.</span><div class="row" style="gap:6px;margin-top:8px">${subs.map(x => `<button class="tab" style="min-height:32px;padding:2px 10px" data-tt="${esc(x)}" aria-pressed="${tt.off.has(x)}">${esc(x)}</button>`).join('')}</div></div>
-  <div class="scroll"><table><thead><tr><th>이름</th><th class="n">수업시수</th><th class="n">과목 수</th><th>과목 (시간)</th><th class="n">창체</th><th></th><th></th></tr></thead><tbody>${ok.map(x => `<tr ${tt.skip.has(x.name) ? 'style="color:#667085"' : ''}><td class="b">${esc(x.name)}</td><td class="n b">${x.h}</td><td class="n b">${x.k}</td><td>${Object.entries(x.n).map(([s, n]) => `<span ${tt.off.has(s) ? 'style="text-decoration:line-through"' : ''}>${esc(TT_NAME[s] || s)} ${n}</span>`).join(', ')}</td><td class="n b">${x.c}${x.c0 > 4 ? ` <span class="small">(${x.c0}, 최대 4)</span>` : ''}</td><td class="small">${['미제출', '작성중'].includes(x.p.status) ? '' : '이미 제출, 비교만'}${tt.skip.has(x.name) ? ' <b style="color:#9a4f00">넣지 않음</b>' : ''}</td><td class="n"><button style="min-height:32px;padding:0 12px" data-ttskip="${esc(x.name)}">${tt.skip.has(x.name) ? '넣기' : '빼기'}</button></td></tr>`).join('')}</tbody></table></div></section>`;
+  <div><b>과목 수에서 뺄 과목</b> <span class="sub small">색이 칠해진 과목은 과목 수에서 빠지고 수업시수에는 들어갑니다. 누르면 바뀝니다. 2022와 2015 교육과정은 이름이 같아도 따로 셉니다.</span><div class="row" style="gap:6px;margin-top:8px">${subs.map(x => `<button class="tab" style="min-height:32px;padding:2px 10px" data-tt="${esc(x)}" aria-pressed="${tt.off.has(x)}">${esc(x)}</button>`).join('')}</div></div>
+  <div class="scroll"><table><thead><tr><th>이름</th><th class="n">수업시수</th><th class="n">과목 수</th><th>과목 (시간)</th><th class="n">창체</th><th></th><th></th></tr></thead><tbody>${ok.map(x => `<tr ${tt.skip.has(x.name) ? 'style="color:#667085"' : ''}><td class="b">${esc(x.name)}</td><td class="n b">${x.h}</td><td class="n b">${x.k}</td><td>${Object.entries(x.n).map(([s, n]) => `<span ${tt.off.has(ttBase(s)) ? 'style="text-decoration:line-through"' : ''}>${esc(ttName(s))} ${n}</span>`).join(', ')}</td><td class="n b">${x.c}${x.c0 > 4 ? ` <span class="small">(${x.c0}, 최대 4)</span>` : ''}</td><td class="small">${['미제출', '작성중'].includes(x.p.status) ? '' : '이미 제출, 비교만'}${tt.skip.has(x.name) ? ' <b style="color:#9a4f00">넣지 않음</b>' : ''}</td><td class="n"><button style="min-height:32px;padding:0 12px" data-ttskip="${esc(x.name)}">${tt.skip.has(x.name) ? '넣기' : '빼기'}</button></td></tr>`).join('')}</tbody></table></div></section>`;
 }
-app.addEventListener('change', ev => { const t = ev.target, f = t.files && t.files[0]; if (!t.dataset.ttfile || !f) return; if (demo) return toast('가상 자료로 미리 보는 중에는 쓸 수 없습니다.'); readHwp(f).then(L => { const list = readTT(L); if (!list.length) throw new Error('"이름 시간표" 형식의 표를 찾지 못했습니다.'); tt = { sem: t.dataset.ttfile, file: f.name, list, off: new Set(list.flatMap(x => Object.keys(x.n)).filter(x => /^(진독|진논|논술|창공|환경)/.test(x))), skip: new Set(list.filter(x => Object.values(x.n).reduce((a, b) => a + b, 0) < 8).map(x => x.name)) }; draw(); }).catch(x => { t.value = ''; toast(/[가-힣]/.test(x.message) ? x.message : '읽을 수 없는 파일입니다. 한글에서 다시 저장해 올려 주세요.'); }); });
+app.addEventListener('change', ev => { const t = ev.target, f = t.files && t.files[0]; if (!t.dataset.ttfile || !f) return; if (demo) return toast('가상 자료로 미리 보는 중에는 쓸 수 없습니다.'); readHwp(f).then(L => { const list = readTT(L); if (!list.length) throw new Error('"이름 시간표" 형식의 표를 찾지 못했습니다.'); tt = { sem: t.dataset.ttfile, file: f.name, list, off: new Set(list.flatMap(x => Object.keys(x.n)).filter(x => TT_OFF.test(x))), skip: new Set(list.filter(x => Object.values(x.n).reduce((a, b) => a + b, 0) < 8).map(x => x.name)) }; draw(); }).catch(x => { t.value = ''; toast(/[가-힣]/.test(x.message) ? x.message : '읽을 수 없는 파일입니다. 한글에서 다시 저장해 올려 주세요.'); }); });
 let wrote = false;
 const openWrite = id => {
   const p = P.find(x => x.id === id);
   if (p.pin === '사용중' && !confirm(p.name + ' 선생님은 직접 로그인해서 쓰고 있습니다. 그래도 대신 작성할까요?')) return;
   if (demo) return toast('가상 자료로 미리 보는 중에는 대신 작성할 수 없습니다.');
   const w = window.open('', '_blank'); if (!w) return toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.');
-  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1208-8', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
+  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1208-9', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
 };
 addEventListener('focus', () => { if (wrote && token && !demo && !busy && ['home', 'review'].includes(tab)) once(() => call('adminList')); });
 const makePins = ids => once(async () => { const d = await api('adminPins', { ids }, token); pins = d.pins; take(d.list); scrollTo(0, 0); });
