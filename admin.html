@@ -10,14 +10,14 @@
 <meta name="theme-color" content="#0b3f4a">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=1209-5">
+<link rel="stylesheet" href="style.css?v=1209-6">
 </head>
 <body>
 <div id="app"></div>
 <div id="print"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1209-5"></script>
-<script src="xlsx.js?v=1209-5"></script>
+<script src="common.js?v=1209-6"></script>
+<script src="xlsx.js?v=1209-6"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusA') || '', P = [], cfg = DEFAULT_CFG, tab = 'home', filter = '', cur = '', flags = {}, pins = null, logs = null, busy = false, cfgTab = 'base', hd = null;
@@ -44,6 +44,11 @@ let files = {};
 const take = d => { if (d.files) files = d.files; P = clean(d.people); cfg = mergeCfg(d.cfg); draw(); };
 const call = (a, d) => api(a, d, token).then(take);
 const writers = () => P.filter(p => p.kind !== '테스트' && !fixedHealth(p, cfg) && !aimOf(p));
+const headOf = k => {
+  const all = P.filter(p => p.kind !== '테스트' && (p.kind === '보건' ? '정규' : p.kind) === k), off = all.filter(p => aimOf(p) === '제외'), low = all.filter(p => aimOf(p) === '미지급').length, n = all.length - off.length, w = {};
+  off.forEach(p => { const y = p.info.why || '사유 미선택'; w[y] = (w[y] || 0) + 1; });
+  return { all: all.length, off: off.length, n, t: `총원 ${all.length}명 = 평가 대상 ${n}명${low ? ` (2개월 미만 퇴직 ${low}명 포함)` : ''} + 지급 제외 ${off.length}명${off.length ? ` (${Object.entries(w).map(x => x[0] + ' ' + x[1]).join(', ')})` : ''}` };
+};
 const WHY = ['징계처분', '육아휴직', '간병휴직', '질병휴직', '그외 휴직', '직위해제', '대기발령', '신규임용', '연수파견', '기타'];
 const stat = p => p.status === '작성중' ? '작성 중 (남은 항목 ' + missing(p.entry, cfg).length + ')' : label[p.status];
 const done = () => writers().filter(p => p.status === '완료');
@@ -69,7 +74,7 @@ function checks() {
 }
 function draw() {
   const wait = writers().filter(p => p.status === '제출').length;
-  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1209-5</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main>`;
+  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1209-6</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main>`;
 }
 const VIEW = {
   home() {
@@ -104,7 +109,7 @@ const VIEW = {
     const blocks = ['정규', '기간제'].map(k => rank(P, cfg, k, vote)).map((r, i) => ({ ...r, kind: ['정규', '기간제'][i] })).filter(r => r.n), hold = blocks.some(b => b.ties.length), noInfo = P.filter(p => p.kind !== '테스트' && (!p.info.birth || !subjOf(p))), fh = P.some(p => fixedHealth(p, cfg) && !aimOf(p));
     return `<div class="row"><div class="grow"><h1>등급 결과</h1><p class="sub">순위와 등급은 이 화면에서만 계산하고 서버에 저장하지 않습니다.</p></div><button data-a="edu" ${hold ? 'disabled' : ''}>교육청 제출용 엑셀</button><button data-a="xlsx" ${hold ? 'disabled' : ''}>총괄평가표 엑셀</button><button data-a="pList" ${hold ? 'disabled' : ''}>위원회 자료 인쇄</button><button data-a="pEach" ${hold ? 'disabled' : ''}>최종 확인표 A4</button><button class="main" data-a="pB4" ${hold ? 'disabled' : ''}>최종 확인표 B4</button></div>
     ${cfg.due ? `<p class="ok">이의 신청 마감: <b>${esc(cfg.due)}</b>. 마감이 지난 뒤 최종 확인표를 나눠 드리세요.</p>` : ''}${noInfo.length ? `<p class="msg">생년월일이나 과목이 없는 분: ${noInfo.map(p => esc(p.name)).join(', ')} (명단·비밀번호에서 입력)</p>` : ''}${fh ? '<p class="msg">제출용 명부에서 보건교사의 순위와 점수는 비어 있습니다. 서식에 옮긴 뒤 직접 확인해 주세요.</p>' : ''}
-    ${blocks.map(b => { const all = [...b.list, ...b.health, ...b.low], cnt = g => all.filter(x => x.grade === g).length; return `<section style="display:grid;gap:12px"><h2>${b.kind} ${b.n}명: S ${cnt('S')}, A ${cnt('A')}, B ${cnt('B')}</h2><p class="sub">배분 기준표 ${b.n}명: S ${b.q[0]}, A ${b.q[1]}, B ${b.q[2]}</p>
+    ${blocks.map(b => { const all = [...b.list, ...b.health, ...b.low], cnt = g => all.filter(x => x.grade === g).length; return `<section style="display:grid;gap:12px"><h2>${b.kind} ${b.n}명: S ${cnt('S')}, A ${cnt('A')}, B ${cnt('B')}</h2><p><b>${headOf(b.kind).t}</b></p><p class="sub">배분 기준표 ${b.n}명: S ${b.q[0]}, A ${b.q[1]}, B ${b.q[2]}</p>
     ${b.tiesAll.map(g => `<div class="msg"><b>등급 경계에 완전한 동점이 있습니다. 위원회 투표 순위를 넣어 주세요.</b><div class="row" style="margin-top:8px">${g.map(x => `<label>${esc(x.name)} <input type="number" min="1" style="width:80px" data-vote="${x.id}" value="${esc(vote[x.id])}"></label>`).join('')}</div></div>`).join('')}
     <div class="card scroll"><table><thead><tr><th class="n">순위</th><th>이름</th><th>보직</th>${AREA.map(a => `<th class="n">${a}</th>`).join('')}<th class="n">총점</th><th>등급</th><th>비고</th></tr></thead><tbody>${b.list.map((x, i) => (i && b.list[i - 1].grade !== x.grade ? `<tr class="cut"><td colspan="10">여기부터 ${x.grade}</td></tr>` : '') + `<tr><td class="n">${x.rank}</td><td class="b">${esc(x.name)}</td><td>${esc(jobText(x.entry))}</td>${x.s.area.map(v => `<td class="n">${fmt(v)}</td>`).join('')}<td class="n b">${fmt(x.s.total)}</td><td class="b">${x.grade}</td><td class="small">${x.note}</td></tr>`).join('')}${b.health.map(x => `<tr><td class="n">–</td><td class="b">${esc(x.name)}</td><td>보건</td><td colspan="5"></td><td class="b">${x.grade}</td><td class="small">격년제 (${cfg.year}년 근무분 ${x.grade})</td></tr>`).join('')}${b.low.map(x => `<tr><td class="n">–</td><td class="b">${esc(x.name)}</td><td colspan="6"></td><td class="b">B</td><td class="small">2개월 미만 근무 퇴직, 미지급</td></tr>`).join('')}</tbody></table></div></section>`; }).join('')}`;
   },
@@ -114,7 +119,7 @@ const VIEW = {
     ${pins ? `<div class="ok row"><span class="grow"><b>임시 비밀번호 ${pins.length}명분을 만들었습니다.</b> 이 화면을 나가면 다시 볼 수 없으니 지금 인쇄하세요.</span><button class="main" data-a="pPins">쪽지 인쇄</button></div>` : ''}
     <div class="card pad"><textarea id="paste" rows="5" aria-label="명단 붙여넣기" placeholder="김가온&#9;정규&#10;이나래&#9;기간제"></textarea><div class="row" style="margin-top:12px"><button class="main" data-a="add">명단에 추가</button>${none ? `<button data-a="pinNew">비밀번호 없는 ${none}명 쪽지 만들기</button>` : ''}</div></div>
     ${P.some(p => p.kind !== '테스트') ? ttCard() : ''}
-    ${P.some(p => p.kind !== '테스트') ? `<p class="sub">고치면 바로 저장됩니다. 8월 퇴직자는 "1학기만", 9월에 들어온 분은 "2학기만"으로 바꾸세요. 그 학기 자료를 나누지 않고 1년 자료로 계산합니다.</p><div class="card scroll"><table style="white-space:nowrap"><thead><tr><th>이름</th><th>구분</th><th>생년월일</th><th>과목</th><th>근무 기간</th><th>중도 퇴직일</th><th>지급 대상</th><th>비밀번호</th><th></th></tr></thead><tbody>${P.filter(p => p.kind !== '테스트').map(p => `<tr><td class="b">${esc(p.name)}</td><td>${p.kind}</td><td><input type="text" inputmode="numeric" maxlength="6" style="width:88px" data-info="birth" data-id="${p.id}" aria-label="${esc(p.name)} 생년월일" placeholder="800315" value="${esc(p.info.birth)}"></td><td><select data-info="subj" data-id="${p.id}" aria-label="${esc(p.name)} 과목"><option value="">–</option>${SUBJ.map(x => `<option ${x === subjOf(p) ? 'selected' : ''}>${x}</option>`).join('')}</select></td><td><select data-info="term" data-id="${p.id}" aria-label="${esc(p.name)} 근무 기간" ${p.info.term ? 'style="border-color:#9a4f00;font-weight:700"' : ''}>${[['', '1년'], ['1', '1학기만'], ['2', '2학기만']].map(([v, t]) => `<option value="${v}" ${v === (p.info.term || '') ? 'selected' : ''}>${t}</option>`).join('')}</select></td><td><input type="text" inputmode="numeric" maxlength="8" style="width:106px" data-info="quit" data-id="${p.id}" aria-label="${esc(p.name)} 중도 퇴직일" placeholder="${cfg.year}0831" value="${esc(p.info.quit)}"></td><td><select style="width:130px" data-info="aim" data-id="${p.id}" aria-label="${esc(p.name)} 지급 대상">${[['', '평가 대상'], ['미지급', '2개월 미만 퇴직 (B, 미지급)'], ['제외', '지급 제외 (인원에서 뺌)']].map(([v, t]) => `<option value="${v}" ${v === aimOf(p) ? 'selected' : ''}>${t}</option>`).join('')}</select>${aimOf(p) === '제외' ? ` <select data-info="why" data-id="${p.id}" aria-label="제외 사유"><option value="">사유</option>${WHY.map(x => `<option ${x === p.info.why ? 'selected' : ''}>${x}</option>`).join('')}</select>` : ''}</td><td>${fixedHealth(p, cfg) ? '필요 없음 (격년제)' : { 없음: '아직 없음', 발급: '쪽지 발급', 사용중: '사용 중' }[p.pin]}</td><td class="n">${fixedHealth(p, cfg) ? '' : `<button data-pin="${p.id}">새 비밀번호</button>`} <button class="owarn" data-del="${p.id}">삭제</button></td></tr>`).join('')}</tbody></table></div>` : ''}`;
+    ${P.some(p => p.kind !== '테스트') ? `<div class="card pad" style="display:grid;gap:6px"><b>등급 인원 계산</b>${['정규', '기간제'].map(k => [k, headOf(k)]).filter(x => x[1].all).map(([k, h]) => { const q = quota(h.n, cfg.ratio); return `<p>${k}: ${h.t} → <b>S ${q[0]}, A ${q[1]}, B ${q[2]}</b></p>`; }).join('')}${P.some(p => aimOf(p) === '제외') ? '<p class="msg"><b>지급 제외자는 명단에서 삭제하지 마세요.</b> 징계처분자는 총원에 포함하고 평가 대상 인원에서는 제외합니다. 등급도 주지 않습니다.<br><span class="small">업무와 관련 없고 사회적 비난 가능성도 없는 견책은 보수성과심의위원회 의결로 지급할 수 있습니다. 2026년 3월 지침 기준이니 새 지침이 나오면 다시 확인하세요.</span></p>' : ''}</div><p class="sub">고치면 바로 저장됩니다. 8월 퇴직자는 "1학기만", 9월에 들어온 분은 "2학기만"으로 바꾸세요. 그 학기 자료를 나누지 않고 1년 자료로 계산합니다.</p><div class="card scroll"><table style="white-space:nowrap"><thead><tr><th>이름</th><th>구분</th><th>생년월일</th><th>과목</th><th>근무 기간</th><th>중도 퇴직일</th><th>지급 대상</th><th>비밀번호</th><th></th></tr></thead><tbody>${P.filter(p => p.kind !== '테스트').map(p => `<tr><td class="b">${esc(p.name)}</td><td>${p.kind}</td><td><input type="text" inputmode="numeric" maxlength="6" style="width:88px" data-info="birth" data-id="${p.id}" aria-label="${esc(p.name)} 생년월일" placeholder="800315" value="${esc(p.info.birth)}"></td><td><select data-info="subj" data-id="${p.id}" aria-label="${esc(p.name)} 과목"><option value="">–</option>${SUBJ.map(x => `<option ${x === subjOf(p) ? 'selected' : ''}>${x}</option>`).join('')}</select></td><td><select data-info="term" data-id="${p.id}" aria-label="${esc(p.name)} 근무 기간" ${p.info.term ? 'style="border-color:#9a4f00;font-weight:700"' : ''}>${[['', '1년'], ['1', '1학기만'], ['2', '2학기만']].map(([v, t]) => `<option value="${v}" ${v === (p.info.term || '') ? 'selected' : ''}>${t}</option>`).join('')}</select></td><td><input type="text" inputmode="numeric" maxlength="8" style="width:106px" data-info="quit" data-id="${p.id}" aria-label="${esc(p.name)} 중도 퇴직일" placeholder="${cfg.year}0831" value="${esc(p.info.quit)}"></td><td><select style="width:130px" data-info="aim" data-id="${p.id}" aria-label="${esc(p.name)} 지급 대상">${[['', '평가 대상'], ['미지급', '2개월 미만 퇴직 (B, 미지급)'], ['제외', '지급 제외 (총원 포함, 평가 인원 제외)']].map(([v, t]) => `<option value="${v}" ${v === aimOf(p) ? 'selected' : ''}>${t}</option>`).join('')}</select>${aimOf(p) === '제외' ? `<br><select style="width:130px;margin-top:4px" data-info="why" data-id="${p.id}" aria-label="제외 사유"><option value="">사유</option>${WHY.map(x => `<option ${x === p.info.why ? 'selected' : ''}>${x}</option>`).join('')}</select>` : ''}</td><td>${fixedHealth(p, cfg) ? '필요 없음 (격년제)' : { 없음: '아직 없음', 발급: '쪽지 발급', 사용중: '사용 중' }[p.pin]}</td><td class="n">${fixedHealth(p, cfg) ? '' : `<button data-pin="${p.id}">새 비밀번호</button>`} <button class="owarn" data-del="${p.id}">삭제</button></td></tr>`).join('')}</tbody></table></div>` : ''}`;
   },
   config() {
     const tabs = `<div class="row" style="gap:8px">${[['base', '기본·배점'], ['hard', '곤란업무']].map(([k, t]) => `<button class="tab" data-ctab="${k}" aria-pressed="${cfgTab === k}">${t}</button>`).join('')}</div>`;
@@ -308,7 +313,7 @@ function stripPages() {
   let out = ''; for (let i = 0; i < list.length; i += 3) out += `<div class="b4">${list.slice(i, i + 3).map(strip).join('')}</div>`;
   return out;
 }
-const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1209-5', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
+const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1209-6', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
 let tt = null;
 const TT_OFF = /^(진독|진논|논술|창공|환경)/, ttBase = s => s.split('|')[0], ttName = s => (ttMine[ttBase(s)] || TT_NAME[ttBase(s)] || ttBase(s)) + (s.includes('|') ? '(3학년)' : '');
 const TT_NAME = { 심국: '심화국어', 언매: '언어와 매체', 화작: '화법과 작문', 확통: '확률과 통계', 미적: '미적분', 수탐: '수학과제 탐구', 영독: '영어 독해와 작문', 영미: '영미 문학 읽기', 영문: '영어권 문화', 사문: '사회·문화', 윤사: '윤리와 사상', 현윤: '현대사회와 윤리', 법사: '법과 사회', 세지: '세계지리', 여지: '여행지리', 도시: '도시의 미래 탐구', 세계: '세계사', 동아: '동아시아 역사 기행', 국사: '한국사', 사탐: '사회문제 탐구', 과실: '과학탐구실험', 생과: '생활과 과학', 물질: '물질과 에너지', 역학: '역학과 에너지', 물리: '물리학', 물리Ⅱ: '물리학Ⅱ', 생명: '생명과학', 생명Ⅱ: '생명과학Ⅱ', 지구: '지구과학', 지구Ⅱ: '지구과학Ⅱ', 일어: '일본어', 일회: '일본어 회화', 중회: '중국어 회화' };
@@ -453,7 +458,7 @@ const openWrite = id => {
   if (p.pin === '사용중' && !confirm(p.name + ' 선생님은 직접 로그인해서 쓰고 있습니다. 그래도 대신 작성할까요?')) return;
   if (demo) return toast('가상 자료로 미리 보는 중에는 대신 작성할 수 없습니다.');
   const w = window.open('', '_blank'); if (!w) return toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.');
-  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1209-5', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
+  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1209-6', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
 };
 addEventListener('focus', () => { if (wrote && token && !demo && !busy && ['home', 'review'].includes(tab)) once(() => call('adminList')); });
 const makePins = ids => once(async () => { const d = await api('adminPins', { ids }, token); pins = d.pins; take(d.list); scrollTo(0, 0); });
@@ -469,14 +474,14 @@ app.addEventListener('click', ev => {
   else if (d.tt) { tt.off.has(d.tt) ? tt.off.delete(d.tt) : tt.off.add(d.tt); draw(); }
   else if (d.write) openWrite(d.write);
   else if (d.pin) { const p = P.find(x => x.id === d.pin); if (confirm(p.name + ' 선생님의 비밀번호를 새로 만들까요? 지금 비밀번호는 쓸 수 없게 됩니다.')) makePins([p.id]); }
-  else if (d.del) { const p = P.find(x => x.id === d.del); if (confirm(p.name + ' 선생님을 명단에서 삭제할까요? 작성한 평가표도 함께 지워집니다.')) once(() => call('adminRemove', { id: p.id })); }
+  else if (d.del) { const p = P.find(x => x.id === d.del); if (confirm((aimOf(p) === '제외' ? '지급 제외자는 총원에 들어가야 하므로 명단에 남겨 두어야 합니다.\n\n그래도 ' : '') + p.name + ' 선생님을 명단에서 삭제할까요? 작성한 평가표도 함께 지워집니다.')) once(() => call('adminRemove', { id: p.id })); }
   else if (d.a) ACT[d.a]();
 });
 app.addEventListener('input', ev => { if (ev.target.dataset.flag) flags[ev.target.dataset.flag] = ev.target.value; });
 app.addEventListener('change', ev => {
   const t = ev.target;
   if (t.dataset.doc) { const p = person(), docs = t.checked ? [...p.docs, t.dataset.doc] : p.docs.filter(x => x !== t.dataset.doc); if (busy) { t.checked = !t.checked; return; } once(() => call('adminNote', { id: cur, rev: p.rev, docs })); }
-  if (t.dataset.info) { const k = t.dataset.info, id = t.dataset.id, p = P.find(x => x.id === id), old = p.info[k] || '', v = t.value.trim(); api('adminInfo', { id, info: { [k]: v, ...(k === 'term' && v === '1' && !p.info.quit ? { quit: cfg.year + '0831' } : {}) } }, token).then(d => { P = clean(d.people); if (k === 'term' && (P.find(x => x.id === id).info.term || '') !== v) { draw(); return toast('Code.gs를 새 버전으로 바꾸고 다시 배포해야 근무 기간을 쓸 수 있습니다.'); } if (['aim', 'term'].includes(k)) draw(); toast(p.name + ' 선생님 정보를 저장했습니다.'); }, x => { t.value = old; toast(x.message); if (x.code === 'AUTH') { setToken(''); login(); } }); }
+  if (t.dataset.info) { const k = t.dataset.info, id = t.dataset.id, p = P.find(x => x.id === id), old = p.info[k] || '', v = t.value.trim(); api('adminInfo', { id, info: { [k]: v, ...(k === 'term' && v === '1' && !p.info.quit ? { quit: cfg.year + '0831' } : {}) } }, token).then(d => { P = clean(d.people); if (k === 'term' && (P.find(x => x.id === id).info.term || '') !== v) { draw(); return toast('Code.gs를 새 버전으로 바꾸고 다시 배포해야 근무 기간을 쓸 수 있습니다.'); } if (['aim', 'term', 'why'].includes(k)) draw(); toast(p.name + ' 선생님 정보를 저장했습니다.'); }, x => { t.value = old; toast(x.message); if (x.code === 'AUTH') { setToken(''); login(); } }); }
   if (t.dataset.h) { const [k, i, f] = t.dataset.h.split('/'), r = hd[k][i]; r[f] = f === 'c' ? (t.value === '' ? '' : Number(t.value)) : t.value; if (f === 't') { const o = cfg.hardPick.find(x => x.t === r.t); Object.assign(r, o ? { id: o.id, s: o.s, c: o.c } : { id: r.t.slice(0, 200), s: r.t.split(/[,(]/)[0].trim().slice(0, 30), c: '' }); } if (f === 'v') { const o = cfg.leadPick.find(x => x.v === r.v); r.id = leadId(r.v); r.c = o ? o.c : ''; } draw(); }
   if (t.dataset.vote) { if (t.value) vote[t.dataset.vote] = Number(t.value); else delete vote[t.dataset.vote]; if (!demo) try { localStorage.setItem('bonusVote', JSON.stringify(vote)); } catch (x) { } draw(); }
 });
