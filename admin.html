@@ -10,14 +10,14 @@
 <meta name="theme-color" content="#0b3f4a">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=1209-4">
+<link rel="stylesheet" href="style.css?v=1209-5">
 </head>
 <body>
 <div id="app"></div>
 <div id="print"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1209-4"></script>
-<script src="xlsx.js?v=1209-4"></script>
+<script src="common.js?v=1209-5"></script>
+<script src="xlsx.js?v=1209-5"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusA') || '', P = [], cfg = DEFAULT_CFG, tab = 'home', filter = '', cur = '', flags = {}, pins = null, logs = null, busy = false, cfgTab = 'base', hd = null;
@@ -40,7 +40,8 @@ const demoBtn = () => '<div><button class="main" data-a="demo">가상 자료로 
 const setToken = t => { token = t; t ? sessionStorage.setItem('bonusA', t) : sessionStorage.removeItem('bonusA'); };
 async function once(f) { if (busy) return; busy = true; document.body.style.cursor = 'progress'; try { await f(); } catch (x) { toast(x.message); if (x.code === 'AUTH') { setToken(''); login(); } else if (x.code === 'STALE') { take(await api('adminList', {}, token)); } } finally { busy = false; document.body.style.cursor = ''; } }
 const clean = L => L.map(p => ({ ...p, entry: oneSem(p.entry.job ? norm(p.entry) : p.entry, p.info.term), req: p.req && p.req.filter(x => !/^(hard|lead)2$/.test(x.key)) }));
-const take = d => { P = clean(d.people); cfg = mergeCfg(d.cfg); draw(); };
+let files = {};
+const take = d => { if (d.files) files = d.files; P = clean(d.people); cfg = mergeCfg(d.cfg); draw(); };
 const call = (a, d) => api(a, d, token).then(take);
 const writers = () => P.filter(p => p.kind !== '테스트' && !fixedHealth(p, cfg) && !aimOf(p));
 const WHY = ['징계처분', '육아휴직', '간병휴직', '질병휴직', '그외 휴직', '직위해제', '대기발령', '신규임용', '연수파견', '기타'];
@@ -68,7 +69,7 @@ function checks() {
 }
 function draw() {
   const wait = writers().filter(p => p.status === '제출').length;
-  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1209-4</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main>`;
+  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1209-5</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main>`;
 }
 const VIEW = {
   home() {
@@ -176,9 +177,10 @@ const ACT = {
   log: () => once(async () => { logs = await api('adminLog', { name: person().name }, token); draw(); }),
   add: () => { const people = $('#paste').value.split(/\r?\n/).map(l => l.split(/\t|,/).map(x => x.trim())).filter(x => x[0]).map(([name, kind]) => ({ name, kind: kind || '정규' })); if (!people.length) return toast('명단을 붙여넣어 주세요.'); once(async () => { await call('adminAdd', { people }); toast(people.length + '명을 추가했습니다.'); }); },
   clNo: () => { cl = null; draw(); },
-  clGo: () => { const items = clRows().ok.map(x => ({ id: x.p.id, club: x.club, half: x.half })); once(async () => { let d; try { d = await api('adminClub', { items }, token); } catch (x) { if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 동아리를 넣을 수 있습니다.'); throw x; } cl = null; take(d); toast(`동아리 담당을 ${d.done}명에게 넣었습니다.${d.keep ? ` 이미 제출한 ${d.keep}명은 바꾸지 않고 비교만 합니다.` : ''}`); }); },
+  clGo: () => { const items = clRows().ok.map(x => ({ id: x.p.id, club: x.club, half: x.half })); once(async () => { let d; try { d = await api('adminClub', { items, src: { file: cl.file, list: cl.list } }, token); } catch (x) { if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 동아리를 넣을 수 있습니다.'); throw x; } cl = null; take(d); toast(`동아리 담당을 ${d.done}명에게 넣었습니다.${d.keep ? ` 이미 제출한 ${d.keep}명은 바꾸지 않고 비교만 합니다.` : ''}`); }); },
+  again1: () => openFile('1'), again2: () => openFile('2'), againclub: () => openFile('club'),
   ttNo: () => { tt = null; draw(); },
-  ttGo: () => { const items = ttRows().filter(x => x.p && !tt.skip.has(x.name)).map(x => ({ id: x.p.id, h: x.h, m: x.m, c: x.c, names: x.names, detail: x.detail })); once(async () => { let d; try { d = await api('adminPreset', { sem: tt.sem, items }, token); } catch (x) { if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 시간표를 넣을 수 있습니다.'); throw x; } const s = tt.sem; tt = null; take(d); toast(`${s}학기 시수를 ${d.done}명에게 넣었습니다.${d.keep ? ` 이미 제출한 ${d.keep}명은 바꾸지 않고 비교만 합니다.` : ''}`); }); },
+  ttGo: () => { const items = ttRows().filter(x => x.p && !tt.skip.has(x.name)).map(x => ({ id: x.p.id, h: x.h, m: x.m, c: x.c, names: x.names, detail: x.detail })); once(async () => { let d; try { d = await api('adminPreset', { sem: tt.sem, items, src: { file: tt.file, list: tt.list, off: [...tt.off], skip: [...tt.skip], names: ttMine } }, token); } catch (x) { if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 시간표를 넣을 수 있습니다.'); throw x; } const s = tt.sem; tt = null; take(d); toast(`${s}학기 시수를 ${d.done}명에게 넣었습니다.${d.keep ? ` 이미 제출한 ${d.keep}명은 바꾸지 않고 비교만 합니다.` : ''}`); }); },
   pinNew: () => makePins(writers().filter(p => p.pin === '없음').map(p => p.id)),
   pPins: () => printIt(`<div class="slips">${pins.map(p => `<div class="slip"><p>${esc(p.name)} 선생님</p><p>임시 비밀번호 <b>${esc(p.pw)}</b></p><p>${esc(location.href.replace(/admin\.html.*$/, ''))}</p></div>`).join('')}</div>`),
   cfg: () => { const c = JSON.parse(JSON.stringify(cfg)); for (const i of app.querySelectorAll('[data-c]')) { const k = i.dataset.c.split('/'), l = k.pop(), v = Number(i.value); if (i.value === '' || !(v >= 0)) { i.focus(); return toast('숫자를 확인해 주세요.'); } k.reduce((o, x) => o[x], c)[l] = v; } c.accepting = $('#accepting').checked; c.health = $('#health').value; c.note = $('#note').value.trim(); c.help = [...app.querySelectorAll('[data-helptext]')].map(x => x.value.trim()); delete c.autoJobs; delete c.quota; if (c.ratio.reduce((a, b) => a + b, 0) !== 100) return toast('S, A, B 비율의 합이 100이어야 합니다.'); once(async () => { await call('adminConfig', { cfg: c }); toast('설정을 저장했습니다.'); }); },
@@ -306,7 +308,7 @@ function stripPages() {
   let out = ''; for (let i = 0; i < list.length; i += 3) out += `<div class="b4">${list.slice(i, i + 3).map(strip).join('')}</div>`;
   return out;
 }
-const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1209-4', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
+const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1209-5', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
 let tt = null;
 const TT_OFF = /^(진독|진논|논술|창공|환경)/, ttBase = s => s.split('|')[0], ttName = s => (ttMine[ttBase(s)] || TT_NAME[ttBase(s)] || ttBase(s)) + (s.includes('|') ? '(3학년)' : '');
 const TT_NAME = { 심국: '심화국어', 언매: '언어와 매체', 화작: '화법과 작문', 확통: '확률과 통계', 미적: '미적분', 수탐: '수학과제 탐구', 영독: '영어 독해와 작문', 영미: '영미 문학 읽기', 영문: '영어권 문화', 사문: '사회·문화', 윤사: '윤리와 사상', 현윤: '현대사회와 윤리', 법사: '법과 사회', 세지: '세계지리', 여지: '여행지리', 도시: '도시의 미래 탐구', 세계: '세계사', 동아: '동아시아 역사 기행', 국사: '한국사', 사탐: '사회문제 탐구', 과실: '과학탐구실험', 생과: '생활과 과학', 물질: '물질과 에너지', 역학: '역학과 에너지', 물리: '물리학', 물리Ⅱ: '물리학Ⅱ', 생명: '생명과학', 생명Ⅱ: '생명과학Ⅱ', 지구: '지구과학', 지구Ⅱ: '지구과학Ⅱ', 일어: '일본어', 일회: '일본어 회화', 중회: '중국어 회화' };
@@ -420,9 +422,22 @@ function clCard() {
   ${no.length ? `<p class="msg"><b>명단에 없어서 넣지 않는 이름:</b> ${no.map(esc).join(', ')}</p>` : ''}${rest.length ? `<p class="msg"><b>현황표에 없는 선생님:</b> ${rest.map(p => esc(p.name)).join(', ')}<br><span class="small">빈칸으로 두고 본인이 고릅니다. "담당함"을 고르면 전체 현황에 알려 드립니다.</span></p>` : ''}
   <div class="scroll"><table><thead><tr><th>이름</th><th>동아리</th><th></th></tr></thead><tbody>${ok.map(x => `<tr><td class="b">${esc(x.p.name)}</td><td>${esc(x.club)}${x.half ? ' <b>(한 학기)</b>' : ''}</td><td class="small">${['미제출', '작성중'].includes(x.p.status) ? '' : '이미 제출, 비교만'}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
+function openFile(k) {
+  const f = files[k]; if (!f) return;
+  if (demo) return toast('가상 자료로 미리 보는 중에는 쓸 수 없습니다.');
+  if (k === 'club') cl = { file: f.file, list: f.list };
+  else { ttMine = { ...ttMine, ...f.names }; tt = { sem: k, file: f.file, list: f.list, off: new Set(f.off), skip: new Set(f.skip) }; }
+  draw();
+}
+function fileRow(k) {
+  const f = files[k], t = k === 'club' ? '동아리 현황표' : k + '학기 시간표', up = `<label class="filebtn" tabindex="0">${f ? '새 파일로 바꾸기' : '파일 올리기'}<input type="file" accept=".hwp,.hwpx" data-ttfile="${k}" hidden></label>`;
+  if (!f) return `<div class="row"><div class="grow"><b>${t}</b> <span class="sub small">아직 올리지 않았습니다</span></div>${up}</div>`;
+  const W = writers(), left = k === 'club' ? W.filter(p => (!p.info.pre || p.info.pre.club === undefined || !p.info.pre.club) && f.list.some(x => x.who.replace(/\([^)]*\)|[12]학기/g, ' ').split(/[\s,·/]+/).includes(p.name))) : W.filter(p => f.list.some(x => x.name === p.name) && !f.skip.includes(p.name) && (!p.info.pre || p.info.pre['h' + k] === undefined));
+  return `<div class="row"><div class="grow"><b>${t}</b> <span class="sub small">저장됨 · ${esc(f.file)} · ${esc(f.at)}</span>${left.length ? `<br><b class="small" style="color:#9a4f00">아직 안 들어간 선생님: ${left.map(p => esc(p.name)).join(', ')}. "저장된 내용 다시 넣기"를 눌러 주세요.</b>` : ''}</div><button data-a="again${k}">저장된 내용 다시 넣기</button>${up}</div>`;
+}
 function ttCard() {
   if (cl) return clCard();
-  if (!tt) return `<div class="card pad row"><div class="grow"><b>한글 파일로 미리 넣기</b><p class="sub small">시간표를 올리면 수업시수, 과목 수, 창체 시수가, 동아리 현황표를 올리면 동아리 담당이 선생님마다 들어갑니다. 넣기 전에 표로 먼저 보여 드립니다.</p></div>${['1', '2'].map(s => `<label class="filebtn" tabindex="0">${s}학기 시간표 올리기<input type="file" accept=".hwp,.hwpx" data-ttfile="${s}" hidden></label>`).join('')}<label class="filebtn" tabindex="0">동아리 현황표 올리기<input type="file" accept=".hwp,.hwpx" data-ttfile="club" hidden></label></div>`;
+  if (!tt) return `<div class="card pad" style="display:grid;gap:12px"><div><b>시간표와 동아리 미리 넣기</b><p class="sub small">한글 파일을 한 번 올리면 구글 시트에 계속 저장됩니다. 넣기 전에 표로 먼저 보여 드립니다.</p></div>${['1', '2', 'club'].map(fileRow).join('')}</div>`;
   const R = ttRows(), ok = R.filter(x => x.p), go = ok.filter(x => !tt.skip.has(x.name)), no = R.filter(x => !x.p), miss = writers().filter(p => !ok.some(x => x.p.id === p.id) && p.info.term !== (tt.sem === '1' ? '2' : '1')), subs = [...new Set(ok.flatMap(x => Object.keys(x.n).map(ttBase)))];
   return `<section class="card pad" style="display:grid;gap:14px"><div class="row"><div class="grow"><h2>${tt.sem}학기 시간표 확인</h2><p class="sub small">${esc(tt.file)} · 명단과 이름이 같은 ${go.length}명에게 넣습니다. 아직 저장하지 않았습니다.</p></div><button data-a="ttNo">취소</button><button class="main" data-a="ttGo" ${go.length ? '' : 'disabled'}>${go.length}명에게 넣기</button></div>
   ${no.length ? `<p class="msg"><b>명단에 없어서 넣지 않는 이름:</b> ${no.map(x => esc(x.name)).join(', ')}<br><span class="small">새로 온 선생님이면 명단에 먼저 추가하고 시간표를 다시 올려 주세요.</span></p>` : ''}${miss.length ? `<p class="msg"><b>시간표에 없는 선생님:</b> ${miss.map(p => esc(p.name)).join(', ')}<br><span class="small">${tt.sem === '2' ? '8월에 퇴직했으면 아래 근무 기간을 "1학기만"으로' : '9월에 들어왔으면 아래 근무 기간을 "2학기만"으로'} 바꿔 주세요. 아니면 직접 입력해야 합니다.</span></p>` : ''}
@@ -438,7 +453,7 @@ const openWrite = id => {
   if (p.pin === '사용중' && !confirm(p.name + ' 선생님은 직접 로그인해서 쓰고 있습니다. 그래도 대신 작성할까요?')) return;
   if (demo) return toast('가상 자료로 미리 보는 중에는 대신 작성할 수 없습니다.');
   const w = window.open('', '_blank'); if (!w) return toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.');
-  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1209-4', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
+  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1209-5', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
 };
 addEventListener('focus', () => { if (wrote && token && !demo && !busy && ['home', 'review'].includes(tab)) once(() => call('adminList')); });
 const makePins = ids => once(async () => { const d = await api('adminPins', { ids }, token); pins = d.pins; take(d.list); scrollTo(0, 0); });
