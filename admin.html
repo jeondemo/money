@@ -10,14 +10,14 @@
 <meta name="theme-color" content="#0b3f4a">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=1211-2">
+<link rel="stylesheet" href="style.css?v=1211-3">
 </head>
 <body>
 <div id="app"></div>
 <div id="print"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1211-2"></script>
-<script src="xlsx.js?v=1211-2"></script>
+<script src="common.js?v=1211-3"></script>
+<script src="xlsx.js?v=1211-3"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusA') || '', P = [], cfg = DEFAULT_CFG, tab = 'home', filter = '', cur = '', flags = {}, pins = null, logs = null, busy = false, cfgTab = 'base', hd = null;
@@ -74,7 +74,7 @@ function checks() {
 }
 function draw() {
   const wait = writers().filter(p => p.status === '제출').length;
-  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1211-2</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main>`;
+  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1211-3</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main>`;
 }
 const VIEW = {
   home() {
@@ -184,7 +184,7 @@ const ACT = {
   add: () => { const people = $('#paste').value.split(/\r?\n/).map(l => l.split(/\t|,/).map(x => x.trim())).filter(x => x[0]).map(([name, kind]) => ({ name, kind: kind || '정규' })); if (!people.length) return toast('명단을 붙여넣어 주세요.'); once(async () => { await call('adminAdd', { people }); toast(people.length + '명을 추가했습니다.'); }); },
   clNo: () => { cl = null; draw(); },
   trNo: () => { tc = null; draw(); },
-  trGo: () => { const m = trRows().ok, items = m.map(x => ({ id: x.p.id, h: x.h, n: x.n, list: x.list })); once(async () => { let d; try { d = await api('adminTraining', { items, range: tc.range, base: tc.base, src: { file: tc.file, base: tc.base, made: tc.made, range: tc.range, early: tc.early, list: tc.list, other: tc.other } }, token); } catch (x) { if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 연수 자료를 넣을 수 있습니다.'); throw x; } tc = null; take(d); toast(`연수 시간을 ${d.done}명에게 넣었습니다.${d.keep ? ` 이미 제출한 ${d.keep}명은 바꾸지 않고 비교만 합니다.` : ''}`); }); },
+  trGo: () => { const m = trRows().ok, items = m.map(x => ({ id: x.p.id, h: x.h, n: x.n, list: x.list })); once(async () => { let d; try { d = await api('adminTraining', { items, range: tc.range, base: tc.base, src: { file: tc.file, base: tc.base, made: tc.made, range: tc.range, list: tc.list, other: tc.other } }, token); } catch (x) { if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 연수 자료를 넣을 수 있습니다.'); throw x; } tc = null; take(d); toast(`연수 시간을 ${d.done}명에게 넣었습니다.${d.keep ? ` 이미 제출한 ${d.keep}명은 바꾸지 않고 비교만 합니다.` : ''}`); }); },
   trSave: () => { const h = $('#trH').value.trim(), why = $('#trW').value.trim(); if (h === '' || isNaN(Number(h))) return toast('인정 시간을 숫자로 적어 주세요.', true); if (!why) return toast('사유를 적어 주세요. 예: 12월 15일 이수증 제출', true); once(async () => { take(await api('adminTrain', { id: cur, rev: person().rev, h: Number(h), why }, token)); toast('직무연수 시간을 고쳤습니다.'); }); },
   trReset: () => once(async () => { take(await api('adminTrain', { id: cur, rev: person().rev, h: null }, token)); toast('NEIS 기록으로 되돌렸습니다.'); }),
   againtr: () => openFile('tr'),
@@ -320,7 +320,7 @@ function stripPages() {
   let out = ''; for (let i = 0; i < list.length; i += 3) out += `<div class="b4">${list.slice(i, i + 3).map(strip).join('')}</div>`;
   return out;
 }
-const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-2', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
+const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-3', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
 let tt = null;
 const TT_OFF = /^(진독|진논|논술|창공|환경)/, ttBase = s => s.split('|')[0], ttName = s => (ttMine[ttBase(s)] || TT_NAME[ttBase(s)] || ttBase(s)) + (s.includes('|') ? '(3학년)' : '');
 const TT_NAME = { 심국: '심화국어', 언매: '언어와 매체', 화작: '화법과 작문', 확통: '확률과 통계', 미적: '미적분', 수탐: '수학과제 탐구', 영독: '영어 독해와 작문', 영미: '영미 문학 읽기', 영문: '영어권 문화', 사문: '사회·문화', 윤사: '윤리와 사상', 현윤: '현대사회와 윤리', 법사: '법과 사회', 세지: '세계지리', 여지: '여행지리', 도시: '도시의 미래 탐구', 세계: '세계사', 동아: '동아시아 역사 기행', 국사: '한국사', 사탐: '사회문제 탐구', 과실: '과학탐구실험', 생과: '생활과 과학', 물질: '물질과 에너지', 역학: '역학과 에너지', 물리: '물리학', 물리Ⅱ: '물리학Ⅱ', 생명: '생명과학', 생명Ⅱ: '생명과학Ⅱ', 지구: '지구과학', 지구Ⅱ: '지구과학Ⅱ', 일어: '일본어', 일회: '일본어 회화', 중회: '중국어 회화' };
@@ -466,8 +466,10 @@ function readTraining(rows, file) {
   const org = orgs.length ? orgs[0][0] : '', mine = D.filter(x => x.org === org), md = s => s.slice(5).replace('-', '.'), by = {};
   mine.forEach(x => { const o = by[x.name] = by[x.name] || { name: x.name, k: x.k, m: 0, list: [] }; o.m += x.m; o.list.push([x.t, md(x.a) + '~' + md(x.b), Math.round(x.m / 6) / 10]); });
   const A = mine.map(x => x.a).filter(Boolean).sort(), B = mine.map(x => x.b).filter(Boolean).sort(), f = s => s ? Number(s.slice(5, 7)) + '월 ' + Number(s.slice(8, 10)) + '일' : '';
-  const made = rows.made || '', base = made ? f(made) : B.length ? f(B[B.length - 1]) : '';
-  return { file, org, made, base, other: D.length - mine.length, count: mine.length, range: A.length ? f(A[0]) + ' ~ ' + f(B[B.length - 1]) : '', early: A.length ? A[0].slice(5, 7) > '02' : false, list: Object.values(by).map(o => ({ name: o.name, k: o.k, h: Math.round(o.m / 6) / 10, n: o.list.length, list: o.list.sort((x, y) => x[1] < y[1] ? -1 : 1) })) };
+  const made = rows.made || '', endD = made || (B.length ? B[B.length - 1] : ''), base = endD ? f(endD) : '';
+  let range = '';
+  if (endD) { const y = Number(endD.slice(0, 4)); let d = 1; while (new Date(Date.UTC(y, 2, d)).getUTCDay() !== 1) d++; if (d <= 3) d++; range = `3월 ${d}일 ~ ${base}`; }
+  return { file, org, made, base, other: D.length - mine.length, count: mine.length, range, list: Object.values(by).map(o => ({ name: o.name, k: o.k, h: Math.round(o.m / 6) / 10, n: o.list.length, list: o.list.sort((x, y) => x[1] < y[1] ? -1 : 1) })) };
 }
 function trRows() {
   const all = P.filter(p => p.kind !== '테스트' && !fixedHealth(p, cfg));
@@ -475,9 +477,8 @@ function trRows() {
 }
 function trCard() {
   const { ok, no, miss } = trRows(), B = ['40시간 미만 · 0', '40~59시간 · ' + cfg.tr[1], '60~79시간 · ' + cfg.tr[2], '80~99시간 · ' + cfg.tr[3], '100시간 이상 · ' + cfg.tr[4]], near = h => { const t = [40, 60, 80, 100].find(t => h < t); return t && t - h <= 3 ? `<b style="color:#9a4f00">${t}시간까지 ${Math.round((t - h) * 10) / 10}시간</b>` : ''; };
-  return `<section class="card pad" style="display:grid;gap:14px"><div class="row"><div class="grow"><h2>연수 이수 결과 확인</h2><p style="margin:6px 0 4px;font-size:17px"><b style="color:#b71c1c">${esc(tc.base)} 기준</b> <span class="sub small">${tc.made ? 'NEIS에서 파일을 만든 날' : '파일 만든 날을 찾지 못해 마지막 연수 종료일로 정했습니다'}</span></p><p class="sub small">${esc(tc.file)} · ${esc(tc.org)} ${tc.count}건${tc.other ? ` (다른 학교 ${tc.other}건은 읽지 않음)` : ''} · 연수 기간 ${esc(tc.range)} · 아직 저장하지 않았습니다.</p></div><button data-a="trNo">취소</button><button class="main" data-a="trGo" ${ok.length ? '' : 'disabled'}>${ok.length}명에게 넣기</button></div>
+  return `<section class="card pad" style="display:grid;gap:14px"><div class="row"><div class="grow"><h2>연수 이수 결과 확인</h2><p style="margin:6px 0 4px;font-size:17px"><b style="color:#b71c1c">${esc(tc.range)} 기준</b> <span class="sub small">시작: 3월 첫 월요일(휴일이면 화요일) · 끝: ${tc.made ? 'NEIS에서 파일을 만든 날' : '파일 만든 날을 찾지 못해 마지막 연수 종료일'}</span></p><p class="sub small">${esc(tc.file)} · ${esc(tc.org)} ${tc.count}건${tc.other ? ` (다른 학교 ${tc.other}건은 읽지 않음)` : ''} · 아직 저장하지 않았습니다.</p></div><button data-a="trNo">취소</button><button class="main" data-a="trGo" ${ok.length ? '' : 'disabled'}>${ok.length}명에게 넣기</button></div>
   <p class="msg"><b>${esc(tc.base)} 이후에 NEIS에 등록된 연수는 들어 있지 않습니다.</b> 선생님이 연수이수증을 내면 확인하고, 선생님 확인 화면의 "직무연수 시간 고치기"에서 반영해 주세요.</p>
-  ${tc.early ? '<p class="msg"><b>1~2월 연수가 없습니다.</b> 1~2월에 받은 연수가 있으면 NEIS에서 1월 1일부터 다시 뽑아 올리거나, 연수이수증을 받아 고쳐 주세요.</p>' : ''}
   ${no.length || miss.length ? `<p class="msg">${no.length ? `<b>명단에 없어서 넣지 않는 이름:</b> ${no.map(x => esc(x.name) + (/교장|교감/.test(x.k) ? '(' + esc(x.k.replace(/\(.*/, '')) + ')' : '')).join(', ')}` : ''}${no.length && miss.length ? '<br>' : ''}${miss.length ? `<b>파일에 없는 선생님:</b> ${miss.map(p => esc(p.name)).join(', ')} <span class="small">(0시간으로 들어가고 "NEIS 기록이 없습니다"라고 안내합니다)</span>` : ''}</p>` : ''}
   <div class="scroll"><table><thead><tr><th>이름</th><th class="n">이수 시간</th><th class="n">건수</th><th>직무연수 구간 · 점수</th><th></th></tr></thead><tbody>${ok.sort((x, y) => y.h - x.h).map(x => `<tr><td class="b">${esc(x.p.name)}</td><td class="n b">${x.h.toFixed(1)}</td><td class="n">${x.n}</td><td>${B[trBand(x.h)]}</td><td class="small">${['미제출', '작성중', '수정요청'].includes(x.p.status) ? '' : '이미 제출, 비교만 '}${x.p.info.tra ? '담당자가 고친 시간 유지 ' : ''}${near(x.h)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
@@ -485,7 +486,7 @@ function openFile(k) {
   const f = files[k]; if (!f) return;
   if (demo) return toast('가상 자료로 미리 보는 중에는 쓸 수 없습니다.');
   if (k === 'club') cl = { file: f.file, list: f.list };
-  else if (k === 'tr') tc = { file: f.file, base: f.base || '', made: f.made || '', range: f.range, early: f.early, list: f.list, other: f.other, org: '저장된 자료', count: f.list.reduce((a, x) => a + x.n, 0) };
+  else if (k === 'tr') tc = { file: f.file, base: f.base || '', made: f.made || '', range: f.range, list: f.list, other: f.other, org: '저장된 자료', count: f.list.reduce((a, x) => a + x.n, 0) };
   else { ttMine = { ...ttMine, ...f.names }; tt = { sem: k, file: f.file, list: f.list, off: new Set(f.off), skip: new Set(f.skip) }; }
   draw();
 }
@@ -514,7 +515,7 @@ const openWrite = id => {
   if (p.pin === '사용중' && !confirm(p.name + ' 선생님은 직접 로그인해서 쓰고 있습니다. 그래도 대신 작성할까요?')) return;
   if (demo) return toast('가상 자료로 미리 보는 중에는 대신 작성할 수 없습니다.');
   const w = window.open('', '_blank'); if (!w) return toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.');
-  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-2', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
+  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-3', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
 };
 addEventListener('focus', () => { if (wrote && token && !demo && !busy && ['home', 'review'].includes(tab)) once(() => call('adminList')); });
 const makePins = ids => once(async () => { const d = await api('adminPins', { ids }, token); pins = d.pins; take(d.list); scrollTo(0, 0); });
