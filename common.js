@@ -111,7 +111,12 @@ function missing(e, cfg) {
     return !r.o.some(o => o[0] === optVal(r.k, v));
   });
 }
+const TR_BAND = ['40시간 미만', '40~59시간', '60~79시간', '80~99시간', '100시간 이상'];
+function trHours(info) { return info && info.pre && info.pre.trk ? (info.tra ? info.tra.h : Number(info.pre.trh) || 0) : null; }
+function trBand(h) { return h >= 100 ? 4 : h >= 80 ? 3 : h >= 60 ? 2 : h >= 40 ? 1 : 0; }
+function trFix(e, info) { const h = trHours(info); if (h !== null) e.tr = trBand(h); return e; }
 function preDiff(r, e, pre) {
+  if (r.k === 'tr') return '';
   if (pre && r.k === 'club' && pre.club !== undefined) return { t: '현황표 ' + (pre.club || '담당 없음'), bad: !!e.club && (e.club === '없음') !== !pre.club };
   if (!pre || !/^[hmc][12]$/.test(r.k) || pre[r.k] === undefined) return '';
   return { t: '시간표 ' + showVal(r, pre[r.k]), bad: e[r.k] !== undefined && e[r.k] !== '' && Number(e[r.k]) !== pre[r.k] };
@@ -180,4 +185,4 @@ async function api(action, data, token) {
   if (!r.ok) { const e = new Error(r.error); e.code = r.code; throw e; }
   return r.data;
 }
-if (typeof module !== 'undefined') module.exports = { norm, quota, DEFAULT_CFG, score, rank, rowsFor, missing, blank, oneSem };
+if (typeof module !== 'undefined') module.exports = { norm, quota, DEFAULT_CFG, score, rank, rowsFor, missing, blank, oneSem, trHours, trBand, trFix };

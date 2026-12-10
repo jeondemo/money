@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>성과상여금 평가표</title>
-<link rel="stylesheet" href="style.css?v=1209-6">
+<link rel="stylesheet" href="style.css?v=1211-1">
 </head>
 <body>
 <div id="app"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1209-6"></script>
+<script src="common.js?v=1211-1"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusT') || '', me = null, e = {}, cfg = DEFAULT_CFG, bad = [], timer = 0, saving = Promise.resolve(), saveFail = false, replies = {}, busy = false, infoEdit = false, helpOpen = new Set();
@@ -32,7 +32,7 @@ function change() {
   $('form').onsubmit = ev => { ev.preventDefault(); const f = ev.target; if (f.a.value !== f.b.value) return toast('두 비밀번호가 서로 다릅니다.'); once(async () => { setToken((await api('changePw', { pw: f.a.value }, token)).token); await load(); }); };
 }
 async function load() { take(await api('load', {}, token)); }
-function take(d) { d.entry = oneSem(norm(d.entry), d.info.term); if (d.req) d.req = d.req.filter(x => !/^(hard|lead)2$/.test(x.key)); me = d; cfg = mergeCfg(d.cfg); e = oneSem({ ...blank(), ...d.entry }, d.info.term); bad = []; replies = {}; saveFail = false; infoEdit = false; draw(); }
+function take(d) { d.entry = trFix(oneSem(norm(d.entry), d.info.term), d.info); if (d.req) d.req = d.req.filter(x => !/^(hard|lead)2$/.test(x.key)); me = d; cfg = mergeCfg(d.cfg); e = trFix(oneSem({ ...blank(), ...d.entry }, d.info.term), d.info); bad = []; replies = {}; saveFail = false; infoEdit = false; draw(); }
 const closed = () => cfg.accepting === false && me.kind !== '테스트' && !me.proxy;
 const testBar = () => me.proxy ? `<div class="msg row"><span class="grow"><b>관리자가 ${esc(me.name)} 선생님 평가표를 대신 작성하는 화면입니다.</b> 처리 기록에 "관리자 (대신 작성)"으로 남습니다.</span><button class="warn" data-a="back">관리자 화면으로 돌아가기</button></div>` : me.kind === '테스트' ? '<p class="msg"><b>관리자 테스트 화면입니다.</b> 여기서 입력한 내용은 인원과 등급에 들어가지 않습니다.</p>' : '';
 const asks = () => me.status === '수정요청' ? me.req || [] : [];
@@ -67,7 +67,18 @@ function draw() {
   const helpBtn = i => `<button type="button" class="hbtn" data-f="help:${i}" data-help="${i}" aria-expanded="${helpOpen.has(i)}" aria-controls="help-${i}">상세 설명 <span aria-hidden="true">${helpOpen.has(i) ? '▲' : '▼'}</span></button>`;
   const help = i => helpOpen.has(i) ? `<ul class="help" id="help-${i}">${String((cfg.help || [])[i] || '').split('\n').filter(x => x.trim()).map(x => { const n = x.indexOf(':'); return `<li>${n > 0 ? `<b>${esc(x.slice(0, n))}</b> ${esc(x.slice(n + 1).trim())}` : esc(x)}</li>`; }).join('')}</ul>` : '';
   const ask = k => asks().find(x => x.key === k);
+  const trCard = r => {
+    const P = me.info.pre, A = me.info.tra, h = trHours(me.info), b = trBand(h), next = [40, 60, 80, 100].find(t => h < t), X = v => Math.min(v, 120) / 120 * 100;
+    const tag = A ? '담당자가 고친 시간' : P.trn ? 'NEIS 연수 이수 기록' : 'NEIS 기록 없음', sub = A ? `NEIS 기록 ${P.trh}시간${A.why ? ' · ' + A.why : ''}` : `${P.trf || ''}${P.trn ? ' · ' + P.trn + '건' : ''}`;
+    const list = (P.trl || []).length ? `<details class="trl"><summary>연수 목록 보기 (${P.trl.length}건)</summary><ul>${P.trl.map(x => `<li><span>${esc(x[0])}</span><span class="sub">${esc(x[1])}</span><span class="n">${x[2]}시간</span></li>`).join('')}</ul></details>` : '';
+    return `<div class="q" id="q-${r.k}" role="group" aria-label="${r.t}"><div class="t"><b>${r.t}</b><br><span class="sub small">${esc(r.h)}</span></div><div class="o"><div class="trc"><div class="row" style="gap:10px"><span class="trtag">${tag}</span><span class="sub small">${esc(sub)}</span></div>
+    <div class="trh"><span>올해 받은 직무연수</span><b>${h}시간</b><span class="b">→ ${TR_BAND[b]}</span></div>
+    <div class="trbar" aria-hidden="true"><i style="width:${X(h)}%"></i>${[40, 60, 80, 100].map(t => `<s style="left:${X(t)}%"></s><em style="left:${X(t)}%">${t}</em>`).join('')}</div>
+    ${next && next - h <= 3 && P.trn ? `<p class="trwarn"><b>${next}시간까지 ${Math.round((next - h) * 10) / 10}시간</b> 남았습니다.</p>` : ''}
+    <p class="trnote">${P.trn || A ? 'NEIS에 등재된 직무연수 시간입니다.<br>추가로 받은 연수가 있을 때 <b>연수이수증을 제출</b>하여 수정해 주십시오.<br>현재 시간이 맞을 경우 서류 제출은 필요 없습니다.' : 'NEIS 기록이 없습니다. <b>연수이수증을 제출</b>해 주십시오.'}</p></div>${list}</div>${ptBox(r.k)}</div>`;
+  };
   const q = r => {
+    if (r.k === 'tr' && trHours(me.info) !== null) return trCard(r);
     const a = ask(r.k), on = can(r.k), v = e[r.k];
     const ctl = r.type === 'num' ? `<input type="number" min="0" max="40" step="0.5" style="width:120px" data-f="${r.k}" aria-label="${r.t}" value="${esc(v)}" ${on ? '' : 'disabled'}>`
       : r.type === 'text' ? `<input type="text" maxlength="300" style="width:100%" data-f="${r.k}" aria-label="${r.t}" value="${esc(v)}" ${on ? '' : 'disabled'}>`
@@ -85,7 +96,7 @@ function draw() {
   <aside class="side card pad"><span>내 총점</span><div class="total" data-s="t"></div>${AREA.map((t, i) => `<div class="kv"><span>${t}</span><b data-s="${i}"></b></div>`).join('')}
   ${me.adj ? `<p class="small" style="margin-top:12px">담당자 조정 ${me.adj.v > 0 ? '+' : ''}${esc(me.adj.v)}점: ${esc(me.adj.why)}</p>` : ''}
   <div style="display:grid;gap:10px;margin-top:20px">${st === '제출' ? (me.req && !me.proxy ? '' : '<button data-a="recall">제출 취소하고 고치기</button>') : st === '완료' || (st !== '수정요청' && closed()) ? '' : `<button class="main" data-a="submit">${st === '수정요청' ? '다시 제출하기' : '제출하기'}</button>`}</div>
-  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p><p class="small sub" style="margin-top:6px">버전 1209-6</p></aside></div></main>`;
+  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p><p class="small sub" style="margin-top:6px">버전 1211-1</p></aside></div></main>`;
   sums();
   if (focus) { const f = $(`[data-f="${focus}"]`); if (f) f.focus({ preventScroll: true }); }
 }
@@ -108,7 +119,7 @@ function skipped(el) {
   return missing(e, cfg).filter(x => x.a < a);
 }
 function edited(k) {
-  e = oneSem(e, me.info.term);
+  e = trFix(oneSem(e, me.info.term), me.info);
   bad = bad.filter(x => x !== k);
   if (!['미제출', '작성중'].includes(me.status)) return;
   clearTimeout(timer); saveFail = true; const s = document.getElementById('saved'); if (s) s.textContent = '저장 중…';

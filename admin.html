@@ -10,14 +10,14 @@
 <meta name="theme-color" content="#0b3f4a">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=1209-6">
+<link rel="stylesheet" href="style.css?v=1211-1">
 </head>
 <body>
 <div id="app"></div>
 <div id="print"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1209-6"></script>
-<script src="xlsx.js?v=1209-6"></script>
+<script src="common.js?v=1211-1"></script>
+<script src="xlsx.js?v=1211-1"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusA') || '', P = [], cfg = DEFAULT_CFG, tab = 'home', filter = '', cur = '', flags = {}, pins = null, logs = null, busy = false, cfgTab = 'base', hd = null;
@@ -74,7 +74,7 @@ function checks() {
 }
 function draw() {
   const wait = writers().filter(p => p.status === '제출').length;
-  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1209-6</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main>`;
+  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1211-1</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main>`;
 }
 const VIEW = {
   home() {
@@ -97,8 +97,9 @@ const VIEW = {
     const pt = r => fmt(s.p[r.k === 'h1' ? 'h2' : r.k] ?? 0), noPt = p.entry.one === '1' ? ['base', 'subj'] : ['h1', 'base', 'subj'], nDoc = rows.filter(r => r.doc && !p.docs.includes(r.k)).length, nf = Object.keys(flags).length;
     return `<div class="two">${list}<div class="big"><div class="row"><div class="grow"><h1>${esc(p.name)} 선생님 ${label[p.status]}</h1><p class="sub">${p.kind} · ${esc(p.info.birth || '생년월일 없음')} · ${esc(subjOf(p) || '과목 없음')} · ${esc(p.at)}${p.entry.one ? ` · <b>${p.entry.one}학기만 근무</b>` : ''}${p.info.by ? ' · <b>관리자가 대신 작성</b>' : ''}${can ? ' · 이상한 항목은 "이상 있음"을 누르고 이유를 적어 보내세요.' : ''}</p></div><b class="total">${fmt(s.total)}</b></div>
     ${p.entry.memo ? `<p class="ok"><b>남긴 말:</b> ${esc(p.entry.memo)}</p>` : ''}
-    <div class="card scroll"><table><thead><tr><th>항목</th><th>입력한 값</th><th class="n">점수</th><th>증빙</th><th></th></tr></thead><tbody>${AREA.map((a, i) => `<tr class="cut"><td colspan="2">${a}${i === 2 ? ` (기본 ${s.p.life})` : i === 3 ? ` (기본 ${cfg.pro})` : ''}</td><td class="n">${fmt(s.area[i])}</td><td colspan="2"></td></tr>` + rows.filter(r => r.a === i).map(r => { const q = req.find(x => x.key === r.k), f = r.k in flags; return `<tr class="${f ? 'bad' : ''}"><td class="b">${r.t}</td><td>${esc(showVal(r, p.entry[r.k]))}${(x => x && x.bad ? ` <b class="small" style="color:#9a4f00">${esc(x.t)}</b>` : x && r.k === 'club' && p.info.pre.club ? ` <span class="small sub">${esc(p.info.pre.club)}</span>` : x && /^h/.test(r.k) && p.info.pre['d' + r.k[1]] ? ` <span class="small sub">${esc(p.info.pre['d' + r.k[1]])}</span>` : '')(preDiff(r, p.entry, p.info.pre))}${q ? `<div class="small" style="color:#9a4f00">요청: ${esc(q.msg)}${q.reply ? '<br><b>답: ' + esc(q.reply) + '</b>' : ''}</div>` : ''}${f ? `<textarea rows="2" data-flag="${r.k}" aria-label="${r.t} 수정 요청 이유" placeholder="무엇이 다른지 적어 주세요" style="margin-top:8px">${esc(flags[r.k])}</textarea>` : ''}</td><td class="n">${noPt.includes(r.k) ? '' : pt(r)}</td><td>${r.doc ? `<label class="row small" style="gap:6px;flex-wrap:nowrap"><input type="checkbox" data-doc="${r.k}" ${p.docs.includes(r.k) ? 'checked' : ''} ${can ? '' : 'disabled'}>${r.doc}</label>` : ''}</td><td class="n">${can ? `<button class="${f ? 'warn' : 'owarn'}" data-bad="${r.k}" aria-pressed="${f}" style="white-space:nowrap">이상 있음</button>` : ''}</td></tr>`; }).join('')).join('')}</tbody></table></div>
+    <div class="card scroll"><table><thead><tr><th>항목</th><th>입력한 값</th><th class="n">점수</th><th>증빙</th><th></th></tr></thead><tbody>${AREA.map((a, i) => `<tr class="cut"><td colspan="2">${a}${i === 2 ? ` (기본 ${s.p.life})` : i === 3 ? ` (기본 ${cfg.pro})` : ''}</td><td class="n">${fmt(s.area[i])}</td><td colspan="2"></td></tr>` + rows.filter(r => r.a === i).map(r => { const q = req.find(x => x.key === r.k), f = r.k in flags; return `<tr class="${f ? 'bad' : ''}"><td class="b">${r.t}</td><td>${esc(showVal(r, p.entry[r.k]))}${r.k === 'tr' && trHours(p.info) !== null ? ` <b>${trHours(p.info)}시간</b> <span class="small sub">${p.info.tra ? `담당자가 고침 (NEIS ${p.info.pre.trh}시간, ${esc(p.info.tra.why)})` : `NEIS ${p.info.pre.trn}건`}</span>${p.entry.tr !== trBand(trHours(p.info)) ? ` <span class="b" style="color:#b71c1c">선생님이 고른 구간과 다릅니다 (기록 기준: ${TR_BAND[trBand(trHours(p.info))]})</span>` : ''}` : ''}${(x => x && x.bad ? ` <b class="small" style="color:#9a4f00">${esc(x.t)}</b>` : x && r.k === 'club' && p.info.pre.club ? ` <span class="small sub">${esc(p.info.pre.club)}</span>` : x && /^h/.test(r.k) && p.info.pre['d' + r.k[1]] ? ` <span class="small sub">${esc(p.info.pre['d' + r.k[1]])}</span>` : '')(preDiff(r, p.entry, p.info.pre))}${q ? `<div class="small" style="color:#9a4f00">요청: ${esc(q.msg)}${q.reply ? '<br><b>답: ' + esc(q.reply) + '</b>' : ''}</div>` : ''}${f ? `<textarea rows="2" data-flag="${r.k}" aria-label="${r.t} 수정 요청 이유" placeholder="무엇이 다른지 적어 주세요" style="margin-top:8px">${esc(flags[r.k])}</textarea>` : ''}</td><td class="n">${noPt.includes(r.k) ? '' : pt(r)}</td><td>${r.doc ? `<label class="row small" style="gap:6px;flex-wrap:nowrap"><input type="checkbox" data-doc="${r.k}" ${p.docs.includes(r.k) ? 'checked' : ''} ${can ? '' : 'disabled'}>${r.doc}</label>` : ''}</td><td class="n">${can ? `<button class="${f ? 'warn' : 'owarn'}" data-bad="${r.k}" aria-pressed="${f}" style="white-space:nowrap">이상 있음</button>` : ''}</td></tr>`; }).join('')).join('')}</tbody></table></div>
     ${can ? `<div class="row">${nf ? `<button class="warn" data-a="request">수정 요청 보내기 (${nf}개)</button>` : p.status === '제출' ? `<button class="main" data-a="confirm">확인 완료하고 다음 선생님</button>${nDoc ? `<span style="color:#9a4f00">확인하지 않은 증빙 ${nDoc}건</span>` : ''}` : '<button data-a="reopen">확인 취소</button>'}</div>` : ''}
+    ${trHours(p.info) !== null && p.status !== '완료' ? `<details class="card pad" ${p.info.tra ? 'open' : ''}><summary><b>직무연수 시간 고치기</b> <span class="sub small">연수이수증을 받았을 때 · NEIS 기록 ${p.info.pre.trh}시간 (${p.info.pre.trn}건)</span></summary><div class="row" style="margin-top:12px"><label class="row" style="gap:8px">인정 시간 <input type="number" step="0.1" min="0" id="trH" style="width:100px" value="${esc(p.info.tra ? p.info.tra.h : '')}" placeholder="${p.info.pre.trh}"> 시간</label><input type="text" id="trW" aria-label="사유" style="flex:1;min-width:220px" maxlength="100" value="${esc(p.info.tra ? p.info.tra.why : '')}" placeholder="사유 (선생님에게 보입니다) 예: 12월 15일 이수증 제출 3시간"><button class="main" data-a="trSave">저장</button>${p.info.tra ? '<button data-a="trReset">NEIS 기록으로 되돌리기</button>' : ''}</div><p class="sub small" style="margin:8px 0 0">저장하면 구간과 점수가 바로 다시 계산되고, 처리 기록에 남습니다.</p></details>` : ''}
     ${can ? `<details class="card pad" ${p.adj ? 'open' : ''}><summary><b>점수 직접 조정</b> <span class="sub small">기준표에 없는 예외만</span></summary><div class="row" style="margin-top:12px"><input type="number" step="0.05" id="adjV" aria-label="조정 점수" style="width:110px" value="${esc(p.adj ? p.adj.v : '')}" placeholder="예: -1"><input type="text" id="adjW" aria-label="조정 이유" style="flex:1" value="${esc(p.adj ? p.adj.why : '')}" placeholder="이유 (선생님에게도 보입니다)"><button data-a="adj">저장</button></div></details>` : ''}
     <div class="row">${p.status === '완료' ? `<button data-a="pMidOne">이 선생님 중간 확인표</button>${writers().every(x => x.status === '완료') ? '<button data-a="pOne">이 선생님 최종 확인표</button>' : ''}` : ''}${p.kind !== '테스트' && p.status !== '완료' ? `<button data-write="${p.id}">대신 고치기</button>` : ''}<button data-a="log">처리 기록 보기</button>${p.kind === '테스트' ? '<button data-a="test">테스트 입력 화면 열기</button><button data-a="testReset">테스트 처음부터 다시</button>' : ''}</div>${logs ? `<div class="card scroll"><table><thead><tr><th>시각</th><th>누가</th><th>내용</th><th>상세</th></tr></thead><tbody>${logs.map(l => `<tr><td style="white-space:nowrap">${esc(l[0])}</td><td>${esc(l[1])}</td><td style="white-space:nowrap">${esc(l[3])}</td><td class="small" style="white-space:pre-wrap;word-break:break-all">${esc(l[4])}</td></tr>`).join('')}</tbody></table></div>` : ''}</div></div>`;
   },
@@ -182,6 +183,11 @@ const ACT = {
   log: () => once(async () => { logs = await api('adminLog', { name: person().name }, token); draw(); }),
   add: () => { const people = $('#paste').value.split(/\r?\n/).map(l => l.split(/\t|,/).map(x => x.trim())).filter(x => x[0]).map(([name, kind]) => ({ name, kind: kind || '정규' })); if (!people.length) return toast('명단을 붙여넣어 주세요.'); once(async () => { await call('adminAdd', { people }); toast(people.length + '명을 추가했습니다.'); }); },
   clNo: () => { cl = null; draw(); },
+  trNo: () => { tc = null; draw(); },
+  trGo: () => { const m = trRows().ok, items = m.map(x => ({ id: x.p.id, h: x.h, n: x.n, list: x.list })); once(async () => { let d; try { d = await api('adminTraining', { items, range: tc.range, src: { file: tc.file, range: tc.range, early: tc.early, list: tc.list, other: tc.other } }, token); } catch (x) { if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 연수 자료를 넣을 수 있습니다.'); throw x; } tc = null; take(d); toast(`연수 시간을 ${d.done}명에게 넣었습니다.${d.keep ? ` 이미 제출한 ${d.keep}명은 바꾸지 않고 비교만 합니다.` : ''}`); }); },
+  trSave: () => { const h = $('#trH').value.trim(), why = $('#trW').value.trim(); if (h === '' || isNaN(Number(h))) return toast('인정 시간을 숫자로 적어 주세요.', true); if (!why) return toast('사유를 적어 주세요. 예: 12월 15일 이수증 제출', true); once(async () => { take(await api('adminTrain', { id: cur, rev: person().rev, h: Number(h), why }, token)); toast('직무연수 시간을 고쳤습니다.'); }); },
+  trReset: () => once(async () => { take(await api('adminTrain', { id: cur, rev: person().rev, h: null }, token)); toast('NEIS 기록으로 되돌렸습니다.'); }),
+  againtr: () => openFile('tr'),
   clGo: () => { const items = clRows().ok.map(x => ({ id: x.p.id, club: x.club, half: x.half })); once(async () => { let d; try { d = await api('adminClub', { items, src: { file: cl.file, list: cl.list } }, token); } catch (x) { if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 동아리를 넣을 수 있습니다.'); throw x; } cl = null; take(d); toast(`동아리 담당을 ${d.done}명에게 넣었습니다.${d.keep ? ` 이미 제출한 ${d.keep}명은 바꾸지 않고 비교만 합니다.` : ''}`); }); },
   again1: () => openFile('1'), again2: () => openFile('2'), againclub: () => openFile('club'),
   ttNo: () => { tt = null; draw(); },
@@ -269,6 +275,7 @@ function a4Pages(ids, mid) {
       if (r.k === 'base') return e.base === '사서' ? tr('수업시수', '평균 시수 부여', esc(showVal(r, e.base)), x.s.p.h2) : tr('수업시수', `${showVal(r, e.base)} ${f(baseHours(e, g))}시간 기준 ${g.hourBase}점, 1시간당 ±1${capped ? `, 최대 +${g.hourMax}` : ''}`, S ? `${S}학기 ${f(avg)}시간` : `평균 ${f(avg)}시간 (${esc(e.h1)}, ${esc(e.h2)})`, x.s.p.h2);
       if (r.k === 'm1') return tr('다교과 지도', `${S ? '' : '1년 '}2과목 ${g.multi[1]}, 3과목 ${g.multi[2]}`, two('m1', 'm2') + (e.subj && (e.m1 > 0 || e.m2 > 0) ? `<span class="cl">${esc(e.subj)}</span>` : ''), x.s.p.m1 + x.s.p.m2);
       if (r.k === 'c1') return tr('진로창체', `${S ? '' : '1·2학기 평균 '}1시간당 ${g.chang}`, two('c1', 'c2'), x.s.p.c1 + x.s.p.c2);
+      if (r.k === 'tr' && trHours(x.info) !== null) return tr(r.t, `40·60·80·100시간: ${g.tr.slice(1).join('·')}`, `${trHours(x.info)}시간${x.info.tra ? ' (이수증 반영)' : ''}`, x.s.p.tr);
       const h = r.k === 'tr' ? `40·60·80·100시간: ${g.tr.slice(1).join('·')}` : r.h.replace(', 해당하는 것 모두', '').replace(/ \((?![^)]*반만)[^)]*\)/g, '').replace(/(\d)점/g, '$1').replace('95% 미만', '미만');
       if (r.k === 'club' && x.s.p.club && x.info.pre && x.info.pre.club) return tr(r.t, r.h.replace(/(\d)점/g, '$1'), `<span class="cl">${esc(x.info.pre.club)}${isHalf('club', e.club) ? ' (한 학기)' : ''}</span>`, x.s.p.club);
       return tr(r.k === 'plc' ? '외부 전학공' : r.t, h, esc(showVal(r, e[r.k])), x.s.p[r.k]);
@@ -303,7 +310,7 @@ function stripPages() {
       { crit: '', name: '기본', subs: [pt(8.5, x => f(x.s.p.pro))] },
       { crit: `1회 ${g.res[1]}<br>2회 이상 ${g.res[2]}<br>연구회 ${g.res[3]}`, name: '연구참여', subs: [C('횟수', 12, x => esc(pick(x, 'res').replace('없음', '')), 'long'), pt(7.5, x => f(x.s.p.res))] },
       { crit: `10시간 ${g.plc[1]}<br>15시간 ${g.plc[2]}<br>20시간 ${g.plc[3]}`, name: '외부<br>전학공', subs: [C('시간', 12, x => x.entry.plc ? esc(pick(x, 'plc')) : '', 'long'), pt(7.5, x => f(x.s.p.plc))] },
-      { crit: `40시간 ${g.tr[1]}<br>60시간 ${g.tr[2]}<br>80시간 ${g.tr[3]}<br>100시간 ${g.tr[4]}`, name: '직무연수', subs: [C('시간', 14, x => x.entry.tr ? esc(pick(x, 'tr')) : '', 'long'), pt(8.5, x => f(x.s.p.tr))] },
+      { crit: `40시간 ${g.tr[1]}<br>60시간 ${g.tr[2]}<br>80시간 ${g.tr[3]}<br>100시간 ${g.tr[4]}`, name: '직무연수', subs: [C('시간', 14, x => trHours(x.info) !== null ? trHours(x.info) + '시간' : x.entry.tr ? esc(pick(x, 'tr')) : '', 'long'), pt(8.5, x => f(x.s.p.tr))] },
       { crit: `교육장 ${g.aw[1]}<br>교육감 ${g.aw[2]}<br>장관 ${g.aw[3]}`, name: '포상', subs: [C('구분', 12, x => esc(pick(x, 'aw').replace('없음', '')), 'long'), pt(7.5, x => f(x.s.p.aw))] }, sub(3)] }];
   const items = G.flatMap(x => x.items), cols = items.flatMap(x => x.subs), W = [20, ...cols.map(c => c.w), 19, 11], tot = W.reduce((a, b) => a + b, 0);
   const head = `<colgroup>${W.map(w => `<col style="width:${w / tot * 100}%">`).join('')}</colgroup><tr class="ar"><th rowspan="4" class="nm">이름</th>${G.map(x => `<th colspan="${x.items.reduce((a, i) => a + i.subs.length, 0)}">${x.t}</th>`).join('')}<th rowspan="4" class="tt">총점</th><th rowspan="4" class="tt">등급</th></tr>
@@ -313,7 +320,7 @@ function stripPages() {
   let out = ''; for (let i = 0; i < list.length; i += 3) out += `<div class="b4">${list.slice(i, i + 3).map(strip).join('')}</div>`;
   return out;
 }
-const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1209-6', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
+const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-1', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
 let tt = null;
 const TT_OFF = /^(진독|진논|논술|창공|환경)/, ttBase = s => s.split('|')[0], ttName = s => (ttMine[ttBase(s)] || TT_NAME[ttBase(s)] || ttBase(s)) + (s.includes('|') ? '(3학년)' : '');
 const TT_NAME = { 심국: '심화국어', 언매: '언어와 매체', 화작: '화법과 작문', 확통: '확률과 통계', 미적: '미적분', 수탐: '수학과제 탐구', 영독: '영어 독해와 작문', 영미: '영미 문학 읽기', 영문: '영어권 문화', 사문: '사회·문화', 윤사: '윤리와 사상', 현윤: '현대사회와 윤리', 법사: '법과 사회', 세지: '세계지리', 여지: '여행지리', 도시: '도시의 미래 탐구', 세계: '세계사', 동아: '동아시아 역사 기행', 국사: '한국사', 사탐: '사회문제 탐구', 과실: '과학탐구실험', 생과: '생활과 과학', 물질: '물질과 에너지', 역학: '역학과 에너지', 물리: '물리학', 물리Ⅱ: '물리학Ⅱ', 생명: '생명과학', 생명Ⅱ: '생명과학Ⅱ', 지구: '지구과학', 지구Ⅱ: '지구과학Ⅱ', 일어: '일본어', 일회: '일본어 회화', 중회: '중국어 회화' };
@@ -427,22 +434,67 @@ function clCard() {
   ${no.length ? `<p class="msg"><b>명단에 없어서 넣지 않는 이름:</b> ${no.map(esc).join(', ')}</p>` : ''}${rest.length ? `<p class="msg"><b>현황표에 없는 선생님:</b> ${rest.map(p => esc(p.name)).join(', ')}<br><span class="small">빈칸으로 두고 본인이 고릅니다. "담당함"을 고르면 전체 현황에 알려 드립니다.</span></p>` : ''}
   <div class="scroll"><table><thead><tr><th>이름</th><th>동아리</th><th></th></tr></thead><tbody>${ok.map(x => `<tr><td class="b">${esc(x.p.name)}</td><td>${esc(x.club)}${x.half ? ' <b>(한 학기)</b>' : ''}</td><td class="small">${['미제출', '작성중'].includes(x.p.status) ? '' : '이미 제출, 비교만'}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
+let tc = null;
+function readZip(b, want) {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), T = new TextDecoder(), X = {};
+  let e = b.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('읽을 수 없는 파일입니다.');
+  for (let i = v.getUint32(e + 16, true), k = v.getUint16(e + 10, true); k; k--) {
+    const n = v.getUint16(i + 28, true), name = T.decode(b.subarray(i + 46, i + 46 + n));
+    if (want(name)) { const h = v.getUint32(i + 42, true), s = h + 30 + v.getUint16(h + 26, true) + v.getUint16(h + 28, true), d = b.subarray(s, s + v.getUint32(i + 20, true)); X[name] = T.decode(v.getUint16(i + 10, true) ? inflate(d) : d); }
+    i += 46 + n + v.getUint16(i + 30, true) + v.getUint16(i + 32, true);
+  }
+  return X;
+}
+function readXlsx(b) {
+  const X = readZip(b, n => n === 'xl/sharedStrings.xml' || /^xl\/worksheets\/sheet\d+\.xml$/.test(n)), P = s => new DOMParser().parseFromString(s, 'application/xml');
+  const sheet = Object.keys(X).filter(n => /sheet\d/.test(n)).sort((a, c) => parseInt(a.replace(/\D/g, '')) - parseInt(c.replace(/\D/g, '')))[0];
+  if (!sheet) throw new Error('엑셀 파일이 아닙니다. NEIS에서 받은 .cell이나 .xlsx 파일을 올려 주세요.');
+  const ss = X['xl/sharedStrings.xml'] ? [...P(X['xl/sharedStrings.xml']).getElementsByTagNameNS('*', 'si')].map(x => [...x.getElementsByTagNameNS('*', 't')].map(t => t.textContent).join('')) : [];
+  const col = r => { let n = 0; for (const c of r.replace(/\d/g, '')) n = n * 26 + c.charCodeAt(0) - 64; return n - 1; };
+  return [...P(X[sheet]).getElementsByTagNameNS('*', 'row')].map(row => { const o = []; [...row.getElementsByTagNameNS('*', 'c')].forEach(c => { const t = c.getAttribute('t'), v = c.getElementsByTagNameNS('*', 'v')[0], is = c.getElementsByTagNameNS('*', 'is')[0]; o[col(c.getAttribute('r') || 'A')] = t === 's' ? ss[Number(v && v.textContent)] || '' : t === 'inlineStr' ? (is ? is.textContent : '') : v ? v.textContent : ''; }); return [...o].map(x => x === undefined ? '' : String(x)); });
+}
+function readTraining(rows, file) {
+  const hi = rows.findIndex(r => r.includes('성명') && r.some(x => /^연수시간/.test(x)));
+  if (hi < 0) throw new Error('"성명"과 "연수시간" 칸이 있는 NEIS 연수 이수 결과 파일이 아닙니다.');
+  const H = rows[hi].map(x => x.replace(/\s/g, '')), at = k => H.findIndex(x => x.startsWith(k)), c = { n: at('성명'), o: at('소속'), t: at('연수과정명'), a: at('연수시작일'), b: at('연수종료일'), h: at('연수시간'), k: at('교원구분') };
+  const min = s => { const h = /(\d+)\s*시간/.exec(s), m = /(\d+)\s*분/.exec(s); return (h ? h[1] * 60 : 0) + (m ? Number(m[1]) : 0); };
+  const D = rows.slice(hi + 1).filter(r => r[c.n]).map(r => ({ name: r[c.n].trim(), org: c.o >= 0 ? r[c.o].trim() : '', t: c.t >= 0 ? r[c.t] : '', a: c.a >= 0 ? r[c.a] : '', b: c.b >= 0 ? r[c.b] : '', m: min(r[c.h] || ''), k: c.k >= 0 ? r[c.k] : '' }));
+  const names = new Set(P.filter(p => p.kind !== '테스트').map(p => p.name)), orgs = [...new Set(D.map(x => x.org))].map(o => [o, new Set(D.filter(x => x.org === o && names.has(x.name)).map(x => x.name)).size]).sort((x, y) => y[1] - x[1]);
+  const org = orgs.length ? orgs[0][0] : '', mine = D.filter(x => x.org === org), md = s => s.slice(5).replace('-', '.'), by = {};
+  mine.forEach(x => { const o = by[x.name] = by[x.name] || { name: x.name, k: x.k, m: 0, list: [] }; o.m += x.m; o.list.push([x.t, md(x.a) + '~' + md(x.b), Math.round(x.m / 6) / 10]); });
+  const A = mine.map(x => x.a).filter(Boolean).sort(), B = mine.map(x => x.b).filter(Boolean).sort(), f = s => s ? Number(s.slice(5, 7)) + '월 ' + Number(s.slice(8, 10)) + '일' : '';
+  return { file, org, other: D.length - mine.length, count: mine.length, range: A.length ? f(A[0]) + ' ~ ' + f(B[B.length - 1]) : '', early: A.length ? A[0].slice(5, 7) > '02' : false, list: Object.values(by).map(o => ({ name: o.name, k: o.k, h: Math.round(o.m / 6) / 10, n: o.list.length, list: o.list.sort((x, y) => x[1] < y[1] ? -1 : 1) })) };
+}
+function trRows() {
+  const all = P.filter(p => p.kind !== '테스트' && !fixedHealth(p, cfg));
+  return { ok: all.map(p => { const x = tc.list.find(y => y.name === p.name); return x ? { p, ...x } : null; }).filter(Boolean), no: tc.list.filter(x => !all.some(p => p.name === x.name)), miss: writers().filter(p => !tc.list.some(x => x.name === p.name)) };
+}
+function trCard() {
+  const { ok, no, miss } = trRows(), B = ['40시간 미만 · 0', '40~59시간 · ' + cfg.tr[1], '60~79시간 · ' + cfg.tr[2], '80~99시간 · ' + cfg.tr[3], '100시간 이상 · ' + cfg.tr[4]], near = h => { const t = [40, 60, 80, 100].find(t => h < t); return t && t - h <= 3 ? `<b style="color:#9a4f00">${t}시간까지 ${Math.round((t - h) * 10) / 10}시간</b>` : ''; };
+  return `<section class="card pad" style="display:grid;gap:14px"><div class="row"><div class="grow"><h2>연수 이수 결과 확인</h2><p class="sub small">${esc(tc.file)} · ${esc(tc.org)} ${tc.count}건${tc.other ? ` (다른 학교 ${tc.other}건은 읽지 않음)` : ''} · 연수 기간 ${esc(tc.range)} · 아직 저장하지 않았습니다.</p></div><button data-a="trNo">취소</button><button class="main" data-a="trGo" ${ok.length ? '' : 'disabled'}>${ok.length}명에게 넣기</button></div>
+  ${tc.early ? '<p class="msg"><b>1~2월 연수가 없습니다.</b> 1~2월에 받은 연수가 있으면 NEIS에서 1월 1일부터 다시 뽑아 올리거나, 연수이수증을 받아 고쳐 주세요.</p>' : ''}
+  ${no.length || miss.length ? `<p class="msg">${no.length ? `<b>명단에 없어서 넣지 않는 이름:</b> ${no.map(x => esc(x.name) + (/교장|교감/.test(x.k) ? '(' + esc(x.k.replace(/\(.*/, '')) + ')' : '')).join(', ')}` : ''}${no.length && miss.length ? '<br>' : ''}${miss.length ? `<b>파일에 없는 선생님:</b> ${miss.map(p => esc(p.name)).join(', ')} <span class="small">(0시간으로 들어가고 "NEIS 기록이 없습니다"라고 안내합니다)</span>` : ''}</p>` : ''}
+  <div class="scroll"><table><thead><tr><th>이름</th><th class="n">이수 시간</th><th class="n">건수</th><th>직무연수 구간 · 점수</th><th></th></tr></thead><tbody>${ok.sort((x, y) => y.h - x.h).map(x => `<tr><td class="b">${esc(x.p.name)}</td><td class="n b">${x.h.toFixed(1)}</td><td class="n">${x.n}</td><td>${B[trBand(x.h)]}</td><td class="small">${['미제출', '작성중', '수정요청'].includes(x.p.status) ? '' : '이미 제출, 비교만 '}${x.p.info.tra ? '담당자가 고친 시간 유지 ' : ''}${near(x.h)}</td></tr>`).join('')}</tbody></table></div></section>`;
+}
 function openFile(k) {
   const f = files[k]; if (!f) return;
   if (demo) return toast('가상 자료로 미리 보는 중에는 쓸 수 없습니다.');
   if (k === 'club') cl = { file: f.file, list: f.list };
+  else if (k === 'tr') tc = { file: f.file, range: f.range, early: f.early, list: f.list, other: f.other, org: '저장된 자료', count: f.list.reduce((a, x) => a + x.n, 0) };
   else { ttMine = { ...ttMine, ...f.names }; tt = { sem: k, file: f.file, list: f.list, off: new Set(f.off), skip: new Set(f.skip) }; }
   draw();
 }
 function fileRow(k) {
-  const f = files[k], t = k === 'club' ? '동아리 현황표' : k + '학기 시간표', up = `<label class="filebtn" tabindex="0">${f ? '새 파일로 바꾸기' : '파일 올리기'}<input type="file" accept=".hwp,.hwpx" data-ttfile="${k}" hidden></label>`;
-  if (!f) return `<div class="row"><div class="grow"><b>${t}</b> <span class="sub small">아직 올리지 않았습니다</span></div>${up}</div>`;
-  const W = writers(), left = k === 'club' ? W.filter(p => (!p.info.pre || p.info.pre.club === undefined || !p.info.pre.club) && f.list.some(x => x.who.replace(/\([^)]*\)|[12]학기/g, ' ').split(/[\s,·/]+/).includes(p.name))) : W.filter(p => f.list.some(x => x.name === p.name) && !f.skip.includes(p.name) && (!p.info.pre || p.info.pre['h' + k] === undefined));
+  const f = files[k], t = k === 'club' ? '동아리 현황표' : k === 'tr' ? '연수 이수 결과' : k + '학기 시간표', up = `<label class="filebtn" tabindex="0">${f ? '새 파일로 바꾸기' : '파일 올리기'}<input type="file" accept="${k === 'tr' ? '.cell,.xlsx' : '.hwp,.hwpx'}" data-ttfile="${k}" hidden></label>`;
+  if (!f) return `<div class="row"><div class="grow"><b>${t}</b> <span class="sub small">${k === 'tr' ? 'NEIS 연수 이수 결과 엑셀 (.cell, .xlsx) · ' : ''}아직 올리지 않았습니다</span></div>${up}</div>`;
+  const W = writers(), left = k === 'tr' ? W.filter(p => !p.info.pre || !p.info.pre.trk) : k === 'club' ? W.filter(p => (!p.info.pre || p.info.pre.club === undefined || !p.info.pre.club) && f.list.some(x => x.who.replace(/\([^)]*\)|[12]학기/g, ' ').split(/[\s,·/]+/).includes(p.name))) : W.filter(p => f.list.some(x => x.name === p.name) && !f.skip.includes(p.name) && (!p.info.pre || p.info.pre['h' + k] === undefined));
   return `<div class="row"><div class="grow"><b>${t}</b> <span class="sub small">저장됨 · ${esc(f.file)} · ${esc(f.at)}</span>${left.length ? `<br><b class="small" style="color:#9a4f00">아직 안 들어간 선생님: ${left.map(p => esc(p.name)).join(', ')}. "저장된 내용 다시 넣기"를 눌러 주세요.</b>` : ''}</div><button data-a="again${k}">저장된 내용 다시 넣기</button>${up}</div>`;
 }
 function ttCard() {
   if (cl) return clCard();
-  if (!tt) return `<div class="card pad" style="display:grid;gap:12px"><div><b>시간표와 동아리 미리 넣기</b><p class="sub small">한글 파일을 한 번 올리면 구글 시트에 계속 저장됩니다. 넣기 전에 표로 먼저 보여 드립니다.</p></div>${['1', '2', 'club'].map(fileRow).join('')}</div>`;
+  if (tc) return trCard();
+  if (!tt) return `<div class="card pad" style="display:grid;gap:12px"><div><b>시간표·동아리·연수 미리 넣기</b><p class="sub small">파일을 한 번 올리면 구글 시트에 계속 저장됩니다. 넣기 전에 표로 먼저 보여 드립니다.</p></div>${['1', '2', 'club', 'tr'].map(fileRow).join('')}</div>`;
   const R = ttRows(), ok = R.filter(x => x.p), go = ok.filter(x => !tt.skip.has(x.name)), no = R.filter(x => !x.p), miss = writers().filter(p => !ok.some(x => x.p.id === p.id) && p.info.term !== (tt.sem === '1' ? '2' : '1')), subs = [...new Set(ok.flatMap(x => Object.keys(x.n).map(ttBase)))];
   return `<section class="card pad" style="display:grid;gap:14px"><div class="row"><div class="grow"><h2>${tt.sem}학기 시간표 확인</h2><p class="sub small">${esc(tt.file)} · 명단과 이름이 같은 ${go.length}명에게 넣습니다. 아직 저장하지 않았습니다.</p></div><button data-a="ttNo">취소</button><button class="main" data-a="ttGo" ${go.length ? '' : 'disabled'}>${go.length}명에게 넣기</button></div>
   ${no.length ? `<p class="msg"><b>명단에 없어서 넣지 않는 이름:</b> ${no.map(x => esc(x.name)).join(', ')}<br><span class="small">새로 온 선생님이면 명단에 먼저 추가하고 시간표를 다시 올려 주세요.</span></p>` : ''}${miss.length ? `<p class="msg"><b>시간표에 없는 선생님:</b> ${miss.map(p => esc(p.name)).join(', ')}<br><span class="small">${tt.sem === '2' ? '8월에 퇴직했으면 아래 근무 기간을 "1학기만"으로' : '9월에 들어왔으면 아래 근무 기간을 "2학기만"으로'} 바꿔 주세요. 아니면 직접 입력해야 합니다.</span></p>` : ''}
@@ -451,14 +503,14 @@ function ttCard() {
   <div class="scroll"><table><thead><tr><th>이름</th><th class="n">수업시수</th><th class="n">과목 수</th><th>과목 (시간)</th><th class="n">창체</th><th></th><th></th></tr></thead><tbody>${ok.map(x => `<tr ${tt.skip.has(x.name) ? 'style="color:#667085"' : ''}><td class="b">${esc(x.name)}</td><td class="n b">${x.h}</td><td class="n b">${x.k}</td><td>${Object.entries(x.n).map(([s, n]) => `<span ${tt.off.has(ttBase(s)) ? 'style="text-decoration:line-through"' : ''}>${esc(ttName(s))} ${n}</span>`).join(', ')}</td><td class="n b">${x.c}${x.c0 > 4 ? ` <span class="small">(${x.c0}, 최대 4)</span>` : ''}</td><td class="small">${['미제출', '작성중'].includes(x.p.status) ? '' : '이미 제출, 비교만'}${tt.skip.has(x.name) ? ' <b style="color:#9a4f00">넣지 않음</b>' : ''}</td><td class="n"><button style="min-height:32px;padding:0 12px" data-ttskip="${esc(x.name)}">${tt.skip.has(x.name) ? '넣기' : '빼기'}</button></td></tr>`).join('')}</tbody></table></div></section>`;
 }
 app.addEventListener('change', ev => { const t = ev.target; if (!t.dataset.ttname || !tt) return; const v = t.value.trim().replace(/,/g, ' '); if (v) ttMine[t.dataset.ttname] = v; else delete ttMine[t.dataset.ttname]; try { localStorage.setItem('bonusSubj', JSON.stringify(ttMine)); } catch (x) { } tt.open = true; setTimeout(() => { if (!tt || busy) return; const n = document.activeElement && document.activeElement.dataset.ttname; draw(); const y = n && app.querySelector(`[data-ttname="${n}"]`); if (y) y.focus(); }, 400); });
-app.addEventListener('change', ev => { const t = ev.target, f = t.files && t.files[0]; if (!t.dataset.ttfile || !f) return; if (demo) return toast('가상 자료로 미리 보는 중에는 쓸 수 없습니다.'); readHwp(f).then(L => { if (t.dataset.ttfile === 'club') { const list = readClub(L); if (!list.length) throw new Error('"부서명"과 "담당교사" 칸이 있는 표를 찾지 못했습니다.'); cl = { file: f.name, list }; return draw(); } const list = readTT(L); if (!list.length) throw new Error('"이름 시간표" 형식의 표를 찾지 못했습니다.'); tt = { sem: t.dataset.ttfile, file: f.name, list, off: new Set(list.flatMap(x => Object.keys(x.n)).filter(x => TT_OFF.test(x))), skip: new Set(list.filter(x => Object.values(x.n).reduce((a, b) => a + b, 0) < 8).map(x => x.name)) }; draw(); }).catch(x => { t.value = ''; toast(/[가-힣]/.test(x.message) ? x.message : '읽을 수 없는 파일입니다. 한글에서 다시 저장해 올려 주세요.'); }); });
+app.addEventListener('change', ev => { const t = ev.target, f = t.files && t.files[0]; if (!t.dataset.ttfile || !f) return; if (demo) return toast('가상 자료로 미리 보는 중에는 쓸 수 없습니다.'); if (t.dataset.ttfile === 'tr') return f.arrayBuffer().then(b => { tc = readTraining(readXlsx(new Uint8Array(b)), f.name); if (!tc.list.length) throw new Error('연수 기록이 없습니다.'); draw(); }).catch(x => { t.value = ''; tc = null; toast(/[가-힣]/.test(x.message) ? x.message : '읽을 수 없는 파일입니다. NEIS에서 받은 .cell이나 .xlsx 파일을 올려 주세요.', true); }); readHwp(f).then(L => { if (t.dataset.ttfile === 'club') { const list = readClub(L); if (!list.length) throw new Error('"부서명"과 "담당교사" 칸이 있는 표를 찾지 못했습니다.'); cl = { file: f.name, list }; return draw(); } const list = readTT(L); if (!list.length) throw new Error('"이름 시간표" 형식의 표를 찾지 못했습니다.'); tt = { sem: t.dataset.ttfile, file: f.name, list, off: new Set(list.flatMap(x => Object.keys(x.n)).filter(x => TT_OFF.test(x))), skip: new Set(list.filter(x => Object.values(x.n).reduce((a, b) => a + b, 0) < 8).map(x => x.name)) }; draw(); }).catch(x => { t.value = ''; toast(/[가-힣]/.test(x.message) ? x.message : '읽을 수 없는 파일입니다. 한글에서 다시 저장해 올려 주세요.'); }); });
 let wrote = false;
 const openWrite = id => {
   const p = P.find(x => x.id === id);
   if (p.pin === '사용중' && !confirm(p.name + ' 선생님은 직접 로그인해서 쓰고 있습니다. 그래도 대신 작성할까요?')) return;
   if (demo) return toast('가상 자료로 미리 보는 중에는 대신 작성할 수 없습니다.');
   const w = window.open('', '_blank'); if (!w) return toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.');
-  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1209-6', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
+  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-1', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
 };
 addEventListener('focus', () => { if (wrote && token && !demo && !busy && ['home', 'review'].includes(tab)) once(() => call('adminList')); });
 const makePins = ids => once(async () => { const d = await api('adminPins', { ids }, token); pins = d.pins; take(d.list); scrollTo(0, 0); });
