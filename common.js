@@ -121,6 +121,13 @@ function preDiff(r, e, pre) {
   if (!pre || !/^[hmc][12]$/.test(r.k) || pre[r.k] === undefined) return '';
   return { t: '시간표 ' + showVal(r, pre[r.k]), bad: e[r.k] !== undefined && e[r.k] !== '' && Number(e[r.k]) !== pre[r.k] };
 }
+function changedList(e, pre, cfg) {
+  if (!pre) return [];
+  return rowsFor({ ...e, one: '' }, cfg).filter(r => /^([hmc][12]|club)$/.test(r.k)).map(r => {
+    const d = preDiff(r, e, pre); if (!d || !d.bad) return null;
+    return { k: r.k, t: r.t, from: r.k === 'club' ? (pre.clubv ? showVal(r, pre.clubv) + (pre.club ? ' (' + pre.club + ')' : '') : '담당 없음') : showVal(r, pre[r.k]), to: showVal(r, e[r.k]) };
+  }).filter(Boolean);
+}
 function showVal(r, v) {
   if (r.type === 'many') return !v ? '–' : v.length ? v.map(x => plusName(x) + (x === plusName(x) ? '' : ' (한 학기)')).join(', ') : '해당 없음';
   if (r.type === 'num') return v === undefined || v === '' ? '–' : v + '시간';
@@ -185,4 +192,4 @@ async function api(action, data, token) {
   if (!r.ok) { const e = new Error(r.error); e.code = r.code; throw e; }
   return r.data;
 }
-if (typeof module !== 'undefined') module.exports = { norm, quota, DEFAULT_CFG, score, rank, rowsFor, missing, blank, oneSem, trHours, trBand, trFix };
+if (typeof module !== 'undefined') module.exports = { norm, quota, DEFAULT_CFG, score, rank, rowsFor, missing, blank, oneSem, trHours, trBand, trFix, changedList };
