@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>성과상여금 평가표</title>
-<link rel="stylesheet" href="style.css?v=1211-12">
+<link rel="stylesheet" href="style.css?v=1211-13">
 </head>
 <body>
 <div id="app"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1211-12"></script>
+<script src="common.js?v=1211-13"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusT') || '', me = null, e = {}, cfg = DEFAULT_CFG, bad = [], timer = 0, saving = Promise.resolve(), saveFail = false, replies = {}, busy = false, infoEdit = false, helpOpen = new Set();
@@ -114,7 +114,7 @@ function draw() {
   <aside class="side card pad"><span>내 총점</span><div class="total" data-s="t"></div>${AREA.map((t, i) => `<div class="kv"><span>${t}</span><b data-s="${i}"></b></div>`).join('')}
   ${me.adj ? `<p class="small" style="margin-top:12px">담당자 조정 ${me.adj.v > 0 ? '+' : ''}${esc(me.adj.v)}점: ${esc(me.adj.why)}</p>` : ''}
   <div style="display:grid;gap:10px;margin-top:20px">${st === '제출' ? (me.req && !me.proxy ? '' : '<button data-a="recall">제출 취소하고 고치기</button>') : st === '완료' || (st !== '수정요청' && closed()) ? '' : `<button class="main" data-a="submit">${st === '수정요청' ? '다시 제출하기' : '제출하기'}</button>`}</div>
-  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p><p class="small sub" style="margin-top:6px">버전 1211-12</p></aside></div></main>`;
+  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p><p class="small sub" style="margin-top:6px">버전 1211-13</p></aside></div></main>`;
   sums();
   if (focus) { const f = $(`[data-f="${focus}"]`); if (f) f.focus({ preventScroll: true }); }
 }

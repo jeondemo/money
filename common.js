@@ -122,7 +122,7 @@ function jobPlan(people, files, cfg) {
   ((files.lead && files.lead.list) || []).forEach(x => { if (x.id) lead[x.id] = x.d; });
   ((files.att && files.att.list) || []).forEach(x => { const a = x.ids[0] || '', b = x.ids[1] || a, n = x.g + '학년 ' + x.c + '반'; if (a) t1[a] = n; if (b) t2[b] = n; });
   people.forEach(p => {
-    if (p.kind === '테스트' || p.kind === '보건') return;
+    if (p.kind === '테스트' || p.kind === '보건' || plusHas(p.entry && p.entry.plus, '파견교사')) return;
     const d = lead[p.id] || '', term = (p.info && p.info.term) || '', c1 = t1[p.id] || '', c2 = t2[p.id] || '';
     let v; if (d) v = '부장'; else { const j1 = c1 ? '담임' : '비담임', j2 = c2 ? '담임' : '비담임'; v = term === '1' ? j1 : term === '2' ? j2 : j1 === j2 ? j1 : j1 + '>' + j2; }
     const lp = d ? cfg.leadPick.find(x => d.includes(x.v) || x.v.includes(d.replace(/장$/, ''))) : null;

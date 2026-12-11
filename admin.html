@@ -10,14 +10,14 @@
 <meta name="theme-color" content="#0b3f4a">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=1211-12">
+<link rel="stylesheet" href="style.css?v=1211-13">
 </head>
 <body>
 <div id="app"></div>
 <div id="print"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1211-12"></script>
-<script src="xlsx.js?v=1211-12"></script>
+<script src="common.js?v=1211-13"></script>
+<script src="xlsx.js?v=1211-13"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusA') || '', P = [], cfg = DEFAULT_CFG, tab = 'home', filter = '', cur = '', flags = {}, pins = null, logs = null, busy = false, cfgTab = 'base', hd = null;
@@ -74,7 +74,7 @@ function checks() {
 }
 function draw() {
   const wait = writers().filter(p => p.status === '제출').length;
-  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1211-12</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main>`;
+  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1211-13</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main>`;
 }
 const VIEW = {
   home() {
@@ -344,7 +344,7 @@ function stripPages() {
   let out = ''; for (let i = 0; i < list.length; i += 3) out += `<div class="b4">${list.slice(i, i + 3).map(strip).join('')}</div>`;
   return out;
 }
-const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-12', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
+const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-13', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
 let tt = null;
 const TT_OFF = /^(진독|진논|논술|창공|환경)/, ttBase = s => s.split('|')[0], ttName = s => (ttMine[ttBase(s)] || TT_NAME[ttBase(s)] || ttBase(s)) + (s.includes('|') ? '(3학년)' : '');
 const TT_NAME = { 심국: '심화국어', 언매: '언어와 매체', 화작: '화법과 작문', 확통: '확률과 통계', 미적: '미적분', 수탐: '수학과제 탐구', 영독: '영어 독해와 작문', 영미: '영미 문학 읽기', 영문: '영어권 문화', 사문: '사회·문화', 윤사: '윤리와 사상', 현윤: '현대사회와 윤리', 법사: '법과 사회', 세지: '세계지리', 여지: '여행지리', 도시: '도시의 미래 탐구', 세계: '세계사', 동아: '동아시아 역사 기행', 국사: '한국사', 사탐: '사회문제 탐구', 과실: '과학탐구실험', 생과: '생활과 과학', 물질: '물질과 에너지', 역학: '역학과 에너지', 물리: '물리학', 물리Ⅱ: '물리학Ⅱ', 생명: '생명과학', 생명Ⅱ: '생명과학Ⅱ', 지구: '지구과학', 지구Ⅱ: '지구과학Ⅱ', 일어: '일본어', 일회: '일본어 회화', 중회: '중국어 회화' };
@@ -488,7 +488,8 @@ function jobCardA() {
   <div class="sum"><div><span class="sub small">부장</span><b class="n">${boss.length}명</b><p>${boss.map(p => esc(plan[p.id].d) + ' ' + esc(p.name)).join(', ') || '–'}</p></div><div><span class="sub small">담임</span><b class="n">${hr.length}명</b><p>${mix.length ? `학기 중 바뀜 ${mix.length}명: ${mix.map(p => esc(p.name) + ' (' + esc(jobText2(plan[p.id])) + ')').join(', ')}` : '모두 1년'}</p></div><div><span class="sub small">비담임</span><b class="n">${non.length}명</b><p>${jobOpen || non.length <= 6 ? nm(non) : nm(non.slice(0, 6)) + ' … <button data-a="jobMore" class="small" style="min-height:28px">명단 펼치기</button>'}</p></div></div>
   ${dup.length ? `<p class="msg" style="border-color:#c62828"><b style="color:#b71c1c">부장과 담임에 모두 들어간 분이 있습니다:</b> ${nm(dup)}. 고쳐야 확정할 수 있습니다.</p>` : ''}
   ${emptyC.length || emptyD.length ? `<p class="msg"><b>확정 전에 확인하세요.</b> ${emptyC.length ? '담임이 비어 있는 반: ' + emptyC.join(', ') : ''}${emptyC.length && emptyD.length ? ' · ' : ''}${emptyD.length ? '부장이 비어 있는 부서: ' + emptyD.map(esc).join(', ') : ''}<br><span class="small">빈 칸이 있어도 확정할 수 있지만, 그 반 담임은 비담임으로 잡힙니다. 화면에서 고친 뒤 저장하지 않은 내용은 확정에 들어가지 않습니다.</span></p>` : ''}
-  <p class="sub small">제외: 보건교사, 테스트 계정 · 한 학기 근무자(퇴직·9월 입사)는 근무한 학기만 따집니다${diff.length ? ` · 이미 제출한 ${diff.length}명(${nm(diff)})은 바꾸지 않고 제출 확인 화면에 "지정된 보직과 다릅니다"로 표시` : ''}</p></section>`;
+  ${(x => x.length ? `<p class="msg"><b>파견교사 ${x.length}명은 보직 확정에서 뺍니다:</b> ${nm(x)} <span class="small">(파견 학교 기준이라 보직과 학급 출석률을 "대신 작성"으로 직접 골라 주세요)</span></p>` : '')(P.filter(p => p.kind !== '테스트' && plusHas(p.entry.plus, '파견교사')))}
+  <p class="sub small">제외: 보건교사, 테스트 계정, 파견교사 · 한 학기 근무자(퇴직·9월 입사)는 근무한 학기만 따집니다${diff.length ? ` · 이미 제출한 ${diff.length}명(${nm(diff)})은 바꾸지 않고 제출 확인 화면에 "지정된 보직과 다릅니다"로 표시` : ''}</p></section>`;
 }
 function attTag(r) { if (r === '' || isNaN(Number(r))) return '<span class="sub small">–</span>'; const v = Number(r), b = attBand(v), n = [97.5, 95].find(t => v < t && t - v <= 0.5); return `<span class="band b${b}">${['97.5% 이상', '95~97.4%', '95% 미만'][b]} · ${cfg.att[b]}</span>${v === 97.5 || v === 95 ? ' <b class="small" style="color:#9a4f00">경계값</b>' : n ? ` <span class="small sub">${n}%까지 ${Math.round((n - v) * 100) / 100}%</span>` : ''}`; }
 function attCard() {
@@ -581,7 +582,7 @@ const openWrite = id => {
   if (p.pin === '사용중' && !confirm(p.name + ' 선생님은 직접 로그인해서 쓰고 있습니다. 그래도 대신 작성할까요?')) return;
   if (demo) return toast('가상 자료로 미리 보는 중에는 대신 작성할 수 없습니다.');
   const w = window.open('', '_blank'); if (!w) return toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.');
-  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-12', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
+  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-13', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
 };
 addEventListener('focus', () => { if (wrote && token && !demo && !busy && ['home', 'review'].includes(tab)) once(() => call('adminList')); });
 const makePins = ids => once(async () => { const d = await api('adminPins', { ids }, token); pins = d.pins; take(d.list); scrollTo(0, 0); });
