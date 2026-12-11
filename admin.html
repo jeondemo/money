@@ -10,14 +10,14 @@
 <meta name="theme-color" content="#0b3f4a">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=1211-9">
+<link rel="stylesheet" href="style.css?v=1211-10">
 </head>
 <body>
 <div id="app"></div>
 <div id="print"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1211-9"></script>
-<script src="xlsx.js?v=1211-9"></script>
+<script src="common.js?v=1211-10"></script>
+<script src="xlsx.js?v=1211-10"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusA') || '', P = [], cfg = DEFAULT_CFG, tab = 'home', filter = '', cur = '', flags = {}, pins = null, logs = null, busy = false, cfgTab = 'base', hd = null;
@@ -74,7 +74,7 @@ function checks() {
 }
 function draw() {
   const wait = writers().filter(p => p.status === '제출').length;
-  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1211-9</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main>`;
+  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1211-10</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main>`;
 }
 const VIEW = {
   home() {
@@ -185,19 +185,22 @@ const ACT = {
   add: () => { const people = $('#paste').value.split(/\r?\n/).map(l => l.split(/\t|,/).map(x => x.trim())).filter(x => x[0]).map(([name, kind]) => ({ name, kind: kind || '정규' })); if (!people.length) return toast('명단을 붙여넣어 주세요.'); once(async () => { await call('adminAdd', { people }); toast(people.length + '명을 추가했습니다.'); }); },
   clNo: () => { cl = null; draw(); },
   trNo: () => { tc = null; draw(); },
-  attAdd: () => { atList().push({ g: '', c: '', ids: [''], r: '' }); draw(); },
   attPaste: () => { atPaste = !atPaste; draw(); if (atPaste) $('#attP').focus(); },
   attPasteGo: () => {
     const L = atList(); let n = 0;
-    $('#attP').value.split(/\r?\n/).forEach(line => { const m = line.match(/\d+(?:\.\d+)?/g); if (!m || m.length < 3) return; const [g, c, r] = [m[0], m[1], m[m.length - 1]]; let x = L.find(y => String(y.g) === g && String(y.c) === c); if (!x) { x = { g, c, ids: [''], r: '' }; L.push(x); } x.r = r; n++; });
-    if (!n) return toast('"학년 반 출석률" 순서로 된 줄을 찾지 못했습니다.', true);
-    at = L.filter(x => x.g !== '' || x.c !== '' || x.r !== ''); at.sort((a, b) => (a.g - b.g) || (a.c - b.c)); atPaste = false; draw(); toast(n + '개 반의 출석률을 채웠습니다. 담임을 확인하고 저장해 주세요.');
+    const no = [];
+    $('#attP').value.split(/\r?\n/).forEach(line => { const m = line.match(/\d+(?:\.\d+)?/g); if (!m || m.length < 3) return; const [g, c, r] = [m[0], m[1], m[m.length - 1]]; const x = L.find(y => y.g === String(Number(g)) && y.c === String(Number(c))); if (!x) return no.push(g + '-' + c); x.r = r; n++; });
+    if (!n && !no.length) return toast('"학년 반 출석률" 순서로 된 줄을 찾지 못했습니다.', true);
+    atPaste = false; draw(); toast(n + '개 반의 출석률을 채웠습니다.' + (no.length ? ' 없는 반이라 넣지 않음: ' + no.join(', ') : ' 담임을 확인하고 저장해 주세요.'), !!no.length);
   },
-  attSave: () => {
-    const L = atList().filter(x => x.g !== '' || x.c !== '' || x.r !== '' || x.ids.some(Boolean));
-    for (const x of L) { if (x.r !== '' && (isNaN(Number(x.r)) || Number(x.r) < 0 || Number(x.r) > 100)) return toast(`${x.g}학년 ${x.c}반 출석률을 확인해 주세요.`, true); if (x.r !== '' && (!x.g || !x.c || !x.ids.some(Boolean))) return toast('출석률을 적은 줄은 학년, 반, 담임을 모두 채워 주세요.', true); }
-    once(async () => { let d; try { d = await api('adminAtt', { list: L.map(x => ({ g: x.g, c: x.c, ids: x.ids.filter(Boolean), r: x.r === '' ? null : Number(x.r) })) }, token); } catch (x) { if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 출석률을 저장할 수 있습니다.'); throw x; } at = null; take(d); toast('학급 출석률을 저장했습니다.'); });
-  },
+  attSave: () => attSaveNow('학급 출석률을 저장했습니다.', true),
+};
+function attSaveNow(msg, strict) {
+    const L = atList();
+    for (const x of L) { if (x.r !== '' && (isNaN(Number(x.r)) || Number(x.r) < 0 || Number(x.r) > 100)) { draw(); return toast(`${x.g}학년 ${x.c}반 출석률을 확인해 주세요.`, true); } if (strict && x.r !== '' && !x.ids.some(Boolean)) return toast(`${x.g}학년 ${x.c}반 담임을 골라 주세요.`, true); }
+    once(async () => { let d; try { d = await api('adminAtt', { n: atN, list: L.map(x => ({ g: x.g, c: x.c, ids: x.ids.filter(Boolean), r: x.r === '' ? null : Number(x.r) })) }, token); } catch (x) { if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 출석률을 저장할 수 있습니다.'); throw x; } at = null; take(d); toast(msg); });
+}
+const ACT2 = {
   trGo: () => { const m = trRows().ok, items = m.map(x => ({ id: x.p.id, h: x.h, n: x.n, list: x.list })); once(async () => { let d; try { d = await api('adminTraining', { items, range: tc.range, base: tc.base, src: { file: tc.file, base: tc.base, made: tc.made, range: tc.range, list: tc.list, other: tc.other } }, token); } catch (x) { if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 연수 자료를 넣을 수 있습니다.'); throw x; } tc = null; take(d); toast(`연수 시간을 ${d.done}명에게 넣었습니다.${d.keep ? ` 이미 제출한 ${d.keep}명은 바꾸지 않고 비교만 합니다.` : ''}`); }); },
   trSave: () => { const h = $('#trH').value.trim(), why = $('#trW').value.trim(); if (h === '' || isNaN(Number(h))) return toast('인정 시간을 숫자로 적어 주세요.', true); if (!why) return toast('사유를 적어 주세요. 예: 12월 15일 이수증 제출', true); once(async () => { take(await api('adminTrain', { id: cur, rev: person().rev, h: Number(h), why }, token)); toast('직무연수 시간을 고쳤습니다.'); }); },
   trReset: () => once(async () => { take(await api('adminTrain', { id: cur, rev: person().rev, h: null }, token)); toast('NEIS 기록으로 되돌렸습니다.'); }),
@@ -255,6 +258,7 @@ const ACT = {
     save(out, `교육청제출용_${cfg.year}학년도분.xlsx`);
   }
 };
+Object.assign(ACT, ACT2);
 function printMid(ids) {
   const v = prompt('이의 신청 마감일을 적어 주세요. 확인표에 그대로 인쇄됩니다.\n예: 3월 12일(금) 16시', cfg.due || '');
   if (v === null) return;
@@ -335,7 +339,7 @@ function stripPages() {
   let out = ''; for (let i = 0; i < list.length; i += 3) out += `<div class="b4">${list.slice(i, i + 3).map(strip).join('')}</div>`;
   return out;
 }
-const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-9', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
+const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-10', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
 let tt = null;
 const TT_OFF = /^(진독|진논|논술|창공|환경)/, ttBase = s => s.split('|')[0], ttName = s => (ttMine[ttBase(s)] || TT_NAME[ttBase(s)] || ttBase(s)) + (s.includes('|') ? '(3학년)' : '');
 const TT_NAME = { 심국: '심화국어', 언매: '언어와 매체', 화작: '화법과 작문', 확통: '확률과 통계', 미적: '미적분', 수탐: '수학과제 탐구', 영독: '영어 독해와 작문', 영미: '영미 문학 읽기', 영문: '영어권 문화', 사문: '사회·문화', 윤사: '윤리와 사상', 현윤: '현대사회와 윤리', 법사: '법과 사회', 세지: '세계지리', 여지: '여행지리', 도시: '도시의 미래 탐구', 세계: '세계사', 동아: '동아시아 역사 기행', 국사: '한국사', 사탐: '사회문제 탐구', 과실: '과학탐구실험', 생과: '생활과 과학', 물질: '물질과 에너지', 역학: '역학과 에너지', 물리: '물리학', 물리Ⅱ: '물리학Ⅱ', 생명: '생명과학', 생명Ⅱ: '생명과학Ⅱ', 지구: '지구과학', 지구Ⅱ: '지구과학Ⅱ', 일어: '일본어', 일회: '일본어 회화', 중회: '중국어 회화' };
@@ -449,19 +453,21 @@ function clCard() {
   ${no.length ? `<p class="msg"><b>명단에 없어서 넣지 않는 이름:</b> ${no.map(esc).join(', ')}</p>` : ''}${rest.length ? `<p class="msg"><b>현황표에 없는 선생님:</b> ${rest.map(p => esc(p.name)).join(', ')}<br><span class="small">빈칸으로 두고 본인이 고릅니다. "담당함"을 고르면 전체 현황에 알려 드립니다.</span></p>` : ''}
   <div class="scroll"><table><thead><tr><th>이름</th><th>동아리</th><th></th></tr></thead><tbody>${ok.map(x => `<tr><td class="b">${esc(x.p.name)}</td><td>${esc(x.club)}${x.half ? ' <b>(한 학기)</b>' : ''}</td><td class="small">${['미제출', '작성중'].includes(x.p.status) ? '' : '이미 제출, 비교만'}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
-let tc = null, at = null, atPaste = false;
+let tc = null, at = null, atN = null, atPaste = false;
+function atBuild(n, old) { const o = []; [1, 2, 3].forEach(g => { for (let c = 1; c <= (n[g] || 0); c++) o.push(old.find(x => String(x.g) === String(g) && String(x.c) === String(c)) || { g: String(g), c: String(c), ids: [''], r: '' }); }); return o; }
 function atList() {
-  if (!at) at = files.att ? files.att.list.map(x => ({ g: x.g, c: x.c, ids: x.ids.length ? [...x.ids] : [''], r: x.r === null ? '' : String(x.r) })) : P.filter(p => p.kind !== '테스트' && hasJob(p.entry, '담임')).map(p => ({ g: '', c: '', ids: [p.id], r: '' }));
+  if (!at) { const f = files.att; atN = f && f.n ? { ...f.n } : { 1: 5, 2: 5, 3: 6 }; at = atBuild(atN, f ? f.list.map(x => ({ g: String(x.g), c: String(x.c), ids: x.ids.length ? [...x.ids] : [''], r: x.r === null ? '' : String(x.r) })) : []); }
   return at;
 }
 function attTag(r) { if (r === '' || isNaN(Number(r))) return '<span class="sub small">–</span>'; const v = Number(r), b = attBand(v), n = [97.5, 95].find(t => v < t && t - v <= 0.5); return `<span class="band b${b}">${['97.5% 이상', '95~97.4%', '95% 미만'][b]} · ${cfg.att[b]}</span>${v === 97.5 || v === 95 ? ' <b class="small" style="color:#9a4f00">경계값</b>' : n ? ` <span class="small sub">${n}%까지 ${Math.round((n - v) * 100) / 100}%</span>` : ''}`; }
 function attCard() {
   const L = atList(), people = P.filter(p => p.kind !== '테스트').sort((a, b) => a.name.localeCompare(b.name, 'ko')), hr = P.filter(p => p.kind !== '테스트' && hasJob(p.entry, '담임')), done = new Set(L.filter(x => x.r !== '').flatMap(x => x.ids)), miss = hr.filter(p => !done.has(p.id));
   const sel = (i, j, v) => `<select data-att="${i}|ids|${j}" aria-label="담임"><option value="">담임 고르기</option>${people.map(p => `<option value="${p.id}" ${p.id === v ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
-  return `<section class="card pad" style="display:grid;gap:14px"><div class="row"><div class="grow"><h2>학급 출석률</h2><p class="sub small">NEIS 출결통계의 학급별 1년 출석률을 적어 주세요. 저장하면 담임 선생님 화면에 바로 들어가고, 선생님은 고를 수 없습니다.</p></div><button data-a="attPaste">엑셀에서 붙여넣기</button><button data-a="attAdd">줄 추가</button><button class="main" data-a="attSave">저장</button></div>
-  ${atPaste ? `<div class="card pad" style="background:#f6fafa"><textarea id="attP" rows="6" aria-label="출석률 붙여넣기" placeholder="1&#9;1&#9;98.21&#10;1&#9;2&#9;96.80"></textarea><div class="row" style="margin-top:10px"><button class="main" data-a="attPasteGo">채우기</button><span class="sub small">"학년 · 반 · 출석률" 세 칸을 복사해 붙여 주세요. 같은 반이 있으면 출석률만 바꿉니다.</span></div></div>` : ''}
+  return `<section class="card pad" style="display:grid;gap:14px"><div class="row"><div class="grow"><h2>학급 출석률</h2><p class="sub small">NEIS 출결통계의 학급별 1년 출석률을 적어 주세요. 저장하면 담임 선생님 화면에 바로 들어가고, 선생님은 고를 수 없습니다.</p></div><button data-a="attPaste">엑셀에서 붙여넣기</button><button class="main" data-a="attSave">저장</button></div>
+  <div class="attn" role="group" aria-label="학년별 반 수">${[1, 2, 3].map(g => `<div><b>${g}학년</b><button data-attn="${g}|-1" aria-label="${g}학년 반 삭제" ${atN[g] ? '' : 'disabled'}>− 반 삭제</button><span><b>${atN[g]}</b>개 반</span><button data-attn="${g}|1" aria-label="${g}학년 반 추가">+ 반 추가</button></div>`).join('')}<span class="sub small">반을 추가하거나 삭제하면 바로 저장되고, 다음에도 그대로 나옵니다.</span></div>
+  ${atPaste ? `<div class="card pad" style="background:#f6fafa"><textarea id="attP" rows="6" aria-label="출석률 붙여넣기" placeholder="1&#9;1&#9;98.21&#10;1&#9;2&#9;96.80"></textarea><div class="row" style="margin-top:10px"><button class="main" data-a="attPasteGo">채우기</button><span class="sub small">"학년 · 반 · 출석률" 세 칸을 복사해 붙여 주세요.</span></div></div>` : ''}
   <p class="msg">담임 <b>${hr.length}명</b> 중 <b>${hr.length - miss.length}명</b> 입력${miss.length ? ` · 아직 없음: ${miss.map(p => esc(p.name)).join(', ')}` : ''} <span class="small">(입력하지 않은 반은 지금처럼 선생님이 직접 고릅니다. 담임 목록은 선생님이 고른 보직 기준입니다)</span></p>
-  ${L.length ? `<div class="scroll"><table class="att"><thead><tr><th>학년</th><th>반</th><th>담임 <span class="small sub">(학기 중 바뀌면 두 분 모두)</span></th><th class="n">1년 출석률</th><th>구간 · 점수</th><th></th></tr></thead><tbody>${L.map((x, i) => `<tr><td><input data-att="${i}|g" value="${esc(x.g)}" inputmode="numeric" aria-label="학년" style="width:56px"></td><td><input data-att="${i}|c" value="${esc(x.c)}" inputmode="numeric" aria-label="반" style="width:56px"></td><td><div class="row" style="gap:6px">${x.ids.map((v, j) => sel(i, j, v)).join('')}${x.ids.length < 2 ? `<button data-attplus="${i}" class="small" title="학기 중 바뀐 담임 추가">+ 담임</button>` : ''}</div></td><td class="n"><input data-att="${i}|r" value="${esc(x.r)}" inputmode="decimal" aria-label="출석률" style="width:96px;text-align:right" placeholder="미입력"> %</td><td id="ab${i}">${attTag(x.r)}</td><td><button data-attdel="${i}" aria-label="이 줄 지우기">지우기</button></td></tr>`).join('')}</tbody></table></div>` : '<p class="sub">아직 줄이 없습니다. "줄 추가"나 "엑셀에서 붙여넣기"로 시작하세요.</p>'}
+  <div class="scroll"><table class="att"><thead><tr><th>학급</th><th>담임 <span class="small sub">(학기 중 바뀌면 두 분 모두)</span></th><th class="n">1년 출석률</th><th>구간 · 점수</th></tr></thead><tbody>${L.map((x, i) => `<tr${i && x.g !== L[i - 1].g ? ' class="gtop"' : ''}><td class="b">${x.g}학년 ${x.c}반</td><td><div class="row" style="gap:6px">${x.ids.map((v, j) => sel(i, j, v)).join('')}${x.ids.length < 2 ? `<button data-attplus="${i}" class="small" title="학기 중 바뀐 담임 추가">+ 담임</button>` : ''}</div></td><td class="n"><input data-att="${i}|r" value="${esc(x.r)}" inputmode="decimal" aria-label="${x.g}학년 ${x.c}반 출석률" style="width:96px;text-align:right" placeholder="미입력"> %</td><td id="ab${i}">${attTag(x.r)}</td></tr>`).join('')}</tbody></table></div>
   ${files.att ? `<p class="sub small">저장됨 · ${esc(files.att.at)}</p>` : ''}</section>`;
 }
 function readZip(b, want) {
@@ -544,7 +550,7 @@ const openWrite = id => {
   if (p.pin === '사용중' && !confirm(p.name + ' 선생님은 직접 로그인해서 쓰고 있습니다. 그래도 대신 작성할까요?')) return;
   if (demo) return toast('가상 자료로 미리 보는 중에는 대신 작성할 수 없습니다.');
   const w = window.open('', '_blank'); if (!w) return toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.');
-  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-9', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
+  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-10', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
 };
 addEventListener('focus', () => { if (wrote && token && !demo && !busy && ['home', 'review'].includes(tab)) once(() => call('adminList')); });
 const makePins = ids => once(async () => { const d = await api('adminPins', { ids }, token); pins = d.pins; take(d.list); scrollTo(0, 0); });
@@ -560,7 +566,7 @@ app.addEventListener('click', ev => {
   else if (d.tt) { tt.off.has(d.tt) ? tt.off.delete(d.tt) : tt.off.add(d.tt); draw(); }
   else if (d.write) openWrite(d.write);
   else if (d.pin) { const p = P.find(x => x.id === d.pin); if (confirm(p.name + ' 선생님의 비밀번호를 새로 만들까요? 지금 비밀번호는 쓸 수 없게 됩니다.')) makePins([p.id]); }
-  else if (d.attdel !== undefined) { atList().splice(Number(d.attdel), 1); draw(); }
+  else if (d.attn) { const [g, k] = d.attn.split('|').map(Number), L = atList(), last = L.filter(x => x.g === String(g)).pop(); if (k < 0 && last && (last.r !== '' || last.ids.some(Boolean)) && !confirm(`${g}학년 ${last.c}반을 삭제할까요? 적어 둔 출석률과 담임도 지워집니다.`)) return; atN[g] = Math.max(0, (atN[g] || 0) + k); at = atBuild(atN, L); attSaveNow('반 수를 바꿨습니다.'); }
   else if (d.attplus !== undefined) { atList()[Number(d.attplus)].ids.push(''); draw(); }
   else if (d.del) { const p = P.find(x => x.id === d.del); if (confirm((aimOf(p) === '제외' ? '지급 제외자는 총원에 들어가야 하므로 명단에 남겨 두어야 합니다.\n\n그래도 ' : '') + p.name + ' 선생님을 명단에서 삭제할까요? 작성한 평가표도 함께 지워집니다.')) once(() => call('adminRemove', { id: p.id })); }
   else if (d.a) ACT[d.a]();
