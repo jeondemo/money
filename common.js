@@ -116,7 +116,22 @@ function trHours(info) { return info && info.pre && info.pre.trk ? (info.tra ? i
 function trBand(h) { return h >= 100 ? 4 : h >= 80 ? 3 : h >= 60 ? 2 : h >= 40 ? 1 : 0; }
 function attRate(info) { return info && info.pre && info.pre.att && typeof info.pre.att.r === 'number' ? info.pre.att.r : null; }
 function attBand(r) { return r >= 97.5 ? 0 : r >= 95 ? 1 : 2; }
-function trFix(e, info) { const a = attRate(info); if (a !== null) e.att = attBand(a); return trFix0(e, info); }
+const LEAD_DEF = ['교무부장', '교육과정부장', '연구부장', '진로창체부장', '생활인권부장', '학년부장', '교육정보부장', '3학년진학부장'];
+function jobPlan(people, files, cfg) {
+  const lead = {}, t1 = {}, t2 = {}, out = {};
+  ((files.lead && files.lead.list) || []).forEach(x => { if (x.id) lead[x.id] = x.d; });
+  ((files.att && files.att.list) || []).forEach(x => { const a = x.ids[0] || '', b = x.ids[1] || a, n = x.g + '학년 ' + x.c + '반'; if (a) t1[a] = n; if (b) t2[b] = n; });
+  people.forEach(p => {
+    if (p.kind === '테스트' || p.kind === '보건') return;
+    const d = lead[p.id] || '', term = (p.info && p.info.term) || '', c1 = t1[p.id] || '', c2 = t2[p.id] || '';
+    let v; if (d) v = '부장'; else { const j1 = c1 ? '담임' : '비담임', j2 = c2 ? '담임' : '비담임'; v = term === '1' ? j1 : term === '2' ? j2 : j1 === j2 ? j1 : j1 + '>' + j2; }
+    const lp = d ? cfg.leadPick.find(x => d.includes(x.v) || x.v.includes(d.replace(/장$/, ''))) : null;
+    out[p.id] = { v, d, c1, c2, l: lp ? 'Y:' + lp.id : '', dup: !!(d && (c1 || c2)) };
+  });
+  return out;
+}
+function jobText2(j) { return j.v === '부장' ? j.d : j.v.includes('>') ? j.v.split('>').map((x, i) => (i + 1) + '학기 ' + x).join(' · ') : j.v; }
+function trFix(e, info) { const a = attRate(info), j = info && info.pre && info.pre.job; if (j) { e.job = j.v; if (j.l) e.lead1 = j.l; } if (a !== null) e.att = attBand(a); return trFix0(e, info); }
 function trFix0(e, info) { const h = trHours(info); if (h !== null) e.tr = trBand(h); return e; }
 function preDiff(r, e, pre) {
   if (r.k === 'tr') return '';
@@ -195,4 +210,4 @@ async function api(action, data, token) {
   if (!r.ok) { const e = new Error(r.error); e.code = r.code; throw e; }
   return r.data;
 }
-if (typeof module !== 'undefined') module.exports = { norm, quota, DEFAULT_CFG, score, rank, rowsFor, missing, blank, oneSem, trHours, trBand, trFix, changedList, attRate, attBand };
+if (typeof module !== 'undefined') module.exports = { norm, quota, DEFAULT_CFG, score, rank, rowsFor, missing, blank, oneSem, trHours, trBand, trFix, changedList, attRate, attBand, jobPlan, jobText2, LEAD_DEF };

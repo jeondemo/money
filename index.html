@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>성과상여금 평가표</title>
-<link rel="stylesheet" href="style.css?v=1211-10">
+<link rel="stylesheet" href="style.css?v=1211-11">
 </head>
 <body>
 <div id="app"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1211-10"></script>
+<script src="common.js?v=1211-11"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusT') || '', me = null, e = {}, cfg = DEFAULT_CFG, bad = [], timer = 0, saving = Promise.resolve(), saveFail = false, replies = {}, busy = false, infoEdit = false, helpOpen = new Set();
@@ -84,7 +84,16 @@ function draw() {
     <div class="trscale" style="grid-template-columns:repeat(3,1fr);max-width:420px" role="list" aria-label="학급 출석률 점수 구간">${L.map(([i, t]) => `<div role="listitem" class="${i === b ? 'now' : ''}"${i === b ? ' aria-current="true"' : ''}>${i === b ? '<em>내 구간</em>' : ''}<span>${t}</span><b>${cfg.att[i]}점</b></div>`).join('')}</div>
     <p class="trnote">담당자가 NEIS 출결통계로 입력한 출석률입니다.<br>출석률이 다르면 담당자에게 말씀해 주십시오.</p></div></div>${ptBox(r.k)}</div>`;
   };
+  const jobCard = r => {
+    const J = me.info.pre.job, mix = J.v.includes('>'), cls = J.v === '담임' ? J.c1 || J.c2 : mix ? (J.c1 || J.c2) : '';
+    return `<div class="q" id="q-${r.k}" role="group" aria-label="${r.t}"><div class="t"><b>${r.t}</b><br><span class="sub small">${esc(r.h)}</span></div><div class="o"><div class="trc" style="max-width:620px"><div class="row" style="gap:10px"><span class="trtag">담당자 지정</span><span class="trper">${esc(jobText2(J))}</span>${mix ? '' : '<span class="sub small">1년</span>'}</div>
+    ${J.v === '부장' && J.l ? `<p style="margin:10px 0 0;font-size:15px">보직: <b>부장</b> · 곤란업무 부장(${esc(leadName((cfg.leadPick.find(x => 'Y:' + x.id === J.l) || {}).v || ''))})도 함께 들어갑니다.</p>` : J.v === '부장' ? '<p style="margin:10px 0 0;font-size:15px">보직: <b>부장</b></p>' : ''}
+    ${cls ? `<p style="margin:8px 0 0;font-size:14.5px">${esc(cls)} ${mix ? (J.c1 ? '1학기' : '2학기') + ' 담임 · 담임 점수와 출석률 점수는 반만 계산됩니다.' : '담임'}</p>` : ''}
+    <p class="trnote">담당자가 지정한 보직입니다. 다르면 담당자에게 말씀해 주십시오.</p></div></div>${ptBox(r.k)}</div>`;
+  };
   const q = r => {
+    if (r.k === 'job' && me.info.pre && me.info.pre.job) return jobCard(r);
+    if (r.k === 'lead1' && me.info.pre && me.info.pre.job && me.info.pre.job.l) return `<div class="q" id="q-${r.k}" role="group" aria-label="${r.t}"><div class="t"><b>${r.t}</b><br><span class="sub small">${esc(r.h)}</span></div><div class="o"><div class="trc" style="max-width:620px;padding:12px 16px"><span class="trtag">담당자 지정</span> <b style="margin-left:6px">${esc(showVal(r, e.lead1))}</b></div></div>${ptBox(r.k)}</div>`;
     if (r.k === 'tr' && trHours(me.info) !== null) return trCard(r);
     if (r.k === 'att' && attRate(me.info) !== null) return attCard(r);
     const a = ask(r.k), on = can(r.k), v = e[r.k];
@@ -104,7 +113,7 @@ function draw() {
   <aside class="side card pad"><span>내 총점</span><div class="total" data-s="t"></div>${AREA.map((t, i) => `<div class="kv"><span>${t}</span><b data-s="${i}"></b></div>`).join('')}
   ${me.adj ? `<p class="small" style="margin-top:12px">담당자 조정 ${me.adj.v > 0 ? '+' : ''}${esc(me.adj.v)}점: ${esc(me.adj.why)}</p>` : ''}
   <div style="display:grid;gap:10px;margin-top:20px">${st === '제출' ? (me.req && !me.proxy ? '' : '<button data-a="recall">제출 취소하고 고치기</button>') : st === '완료' || (st !== '수정요청' && closed()) ? '' : `<button class="main" data-a="submit">${st === '수정요청' ? '다시 제출하기' : '제출하기'}</button>`}</div>
-  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p><p class="small sub" style="margin-top:6px">버전 1211-10</p></aside></div></main>`;
+  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p><p class="small sub" style="margin-top:6px">버전 1211-11</p></aside></div></main>`;
   sums();
   if (focus) { const f = $(`[data-f="${focus}"]`); if (f) f.focus({ preventScroll: true }); }
 }
