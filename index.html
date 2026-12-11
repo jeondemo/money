@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="emblem.png">
 <title>성과상여금 평가표</title>
-<link rel="stylesheet" href="style.css?v=1211-15">
+<link rel="stylesheet" href="style.css?v=1211-16">
 </head>
 <body>
 <div id="app"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1211-15"></script>
+<script src="common.js?v=1211-16"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusT') || '', me = null, e = {}, cfg = DEFAULT_CFG, bad = [], timer = 0, saving = Promise.resolve(), saveFail = false, replies = {}, busy = false, infoEdit = false, helpOpen = new Set();
@@ -21,7 +22,7 @@ async function once(f) { if (busy) return; busy = true; document.body.style.curs
 
 function login() {
   clearTimeout(timer); me = null;
-  app.innerHTML = `<form class="card login"><div><h1>성과상여금 평가표</h1><p class="sub" style="margin-top:8px">나눠 드린 쪽지의 비밀번호로 들어오세요.</p></div>
+  app.innerHTML = `<form class="card login"><div><div class="lgtop"><img src="emblem.png" alt="과천여자고등학교 교표"><div class="bt"><small>과천여자고등학교</small><b>성과상여금 <span>지급</span></b><em>Performance Bonus Program</em></div></div><p class="sub" style="margin:12px 0 0;text-align:center">나눠 드린 쪽지의 비밀번호로 들어오세요.</p></div>
   <label>이름<input type="text" name="name" autocomplete="username" required></label><label>비밀번호<input type="password" name="pw" autocomplete="current-password" required></label>
   <button class="main">들어가기</button><p class="sub small">비밀번호를 잊으셨으면 담당자에게 말씀해 주세요.</p></form>`;
   $('form').onsubmit = ev => { ev.preventDefault(); const f = ev.target; once(async () => { const r = await api('login', { name: f.name.value, pw: f.pw.value }); setToken(r.token); r.mustChange ? change() : await load(); }); };
@@ -41,7 +42,7 @@ const can = k => ['미제출', '작성중'].includes(me.status) ? !closed() : me
 
 function infoStep() {
   const i = me.info;
-  app.innerHTML = `<header><strong>성과상여금 평가표</strong><span class="r">${esc(me.name)} 선생님</span><button data-a="out">나가기</button></header><main>${testBar()}</main>
+  app.innerHTML = `<header class="brandbar"><img src="emblem.png" alt="과천여자고등학교 교표"><div class="bt"><small>과천여자고등학교</small><b>성과상여금 <span>지급</span></b><em>Performance Bonus Program</em></div><div class="who"><span class="nm"><i>${esc(me.name[0] || '')}</i><span>${esc(me.name)} 선생님</span></span><button data-a="out">나가기</button></div></header><main>${testBar()}</main>
   <form class="card login" style="margin-top:24px"><div><h1>기본 정보</h1><p class="sub" style="margin-top:8px">먼저 생년월일과 과목을 입력해 주세요. 교육청 제출 명부에 들어갑니다.</p></div>
   <label>생년월일 6자리<input type="text" name="birth" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="예: 800315" autocomplete="off" title="숫자 6자리" value="${esc(i.birth)}" required></label>
   <label>과목<select name="subj" required><option value="">고르세요</option>${SUBJ.map(x => `<option value="${x}" ${x === i.subj ? 'selected' : ''}>${SUBJ_HELP[x] || x}</option>`).join('')}</select></label>
@@ -106,7 +107,7 @@ function draw() {
     <div class="o">${!a && bad.includes(r.k) ? `<p class="need">${r.type === 'num' || r.type === 'text' ? '입력해 주세요' : (r.type === 'hard' && hardId(v)) ? '1학기인지 2학기인지 골라 주세요' : r.k === 'job' && v ? '2학기 보직을 골라 주세요' : '아직 선택하지 않았습니다'}</p>` : ''}${a ? `<p class="msg" style="width:100%"><b>담당자:</b> ${esc(a.msg)}<br><span class="small">제출한 값: ${esc(showVal(r, me.entry[r.k]))}</span></p>` : ''}${ctl}${r.k === 'plus' && plusHas(e.plus, '공모사업 유치') ? '<span class="docwarn" role="note">공모사업을 진행했던 공문을 담당자에게 제출해 주십시오.</span>' : ''}${r.k === 'res' && e.res > 0 ? '<span class="docwarn" role="note">참여 공문이나 보고서 등 근거 자료를 담당자에게 제출해 주십시오. 기간 내 미제출시 없음으로 처리됩니다.</span>' : ''}${(x => x ? `<span class="${/^(club|h[12])$/.test(r.k) ? 'b' : 'small sub'}" style="align-self:center;margin-left:8px${/^h/.test(r.k) ? ';flex:1;min-width:0;word-break:keep-all' : ''}">${esc(x)}</span>` : '')(r.k === 'club' ? (me.info.pre && me.info.pre.club ? '담당동아리 : ' + me.info.pre.club : '') : /^h/.test(r.k) && me.info.pre && me.info.pre['d' + r.k[1]] ? r.k[1] + '학기 : ' + me.info.pre['d' + r.k[1]] : preDiff(r, e, me.info.pre).t)}${half(r, on)}${r.note ? `<p class="sub small" style="width:100%">${r.note.map(esc).join('<br>')}</p>` : ''}${a ? `<input type="text" maxlength="500" style="width:100%" data-reply="${r.k}" aria-label="담당자에게 답하기" placeholder="제출한 값이 맞다면 이유를 적어 주세요 (고쳤으면 비워도 됩니다)" value="${esc(replies[r.k])}">` : ''}</div>${ptBox(r.k)}</div>`;
   };
   const hidden = asks().filter(a => !rows.some(r => r.k === a.key));
-  app.innerHTML = `<header><strong>성과상여금 평가표</strong><span class="r">${esc(me.name)} 선생님</span><button data-a="out">나가기</button></header>
+  app.innerHTML = `<header class="brandbar"><img src="emblem.png" alt="과천여자고등학교 교표"><div class="bt"><small>과천여자고등학교</small><b>성과상여금 <span>지급</span></b><em>Performance Bonus Program</em></div><div class="who"><span class="nm"><i>${esc(me.name[0] || '')}</i><span>${esc(me.name)} 선생님</span></span><button data-a="out">나가기</button></div></header>
   <main>${testBar()}<div class="row"><div class="grow"><h1>${head[0]}</h1><p class="sub" style="margin-top:6px">${head[1]}</p></div><span>생년월일 <b>${esc(me.info.birth || '없음')}</b> · 과목 <b>${esc(me.info.subj || '없음')}</b></span>${['제출', '완료'].includes(st) ? '' : '<button data-a="info">고치기</button>'}</div>
   ${e.one ? `<p class="ok"><b>${e.one}학기만 근무한 평가표입니다.</b> ${e.one}학기 자료만 입력하면 나누지 않고 그대로 1년 자료로 계산합니다.</p>` : ''}${hidden.map(a => `<p class="msg"><b>담당자:</b> ${esc(a.msg)}</p>`).join('')}
   <div class="two"><div class="big">${rows.some(r => ask(r.k)) ? `<section class="card sec"><h2>고칠 항목</h2>${rows.filter(r => ask(r.k)).map(q).join('')}</section>` : ''}${AREA.map((t, i) => `<section class="card sec"><h2><span>${t} <span class="sub small">${i === 3 ? 10 : 30}점</span>${helpBtn(i)}</span><span class="sum"><span class="small">합계</span> <span data-s="${i}"></span></span></h2>${help(i)}${autoRows(i) + rows.filter(r => r.a === i && !ask(r.k)).map(q).join('') || `<p class="pad sub" style="border-top:1px solid #e1e8ea">${e.job ? (rows.some(r => r.a === i) ? '위의 고칠 항목에 있습니다.' : '입력할 내용이 없습니다.') : '보직을 먼저 골라 주세요.'}</p>`}</section>`).join('')}
@@ -114,7 +115,7 @@ function draw() {
   <aside class="side card pad"><span>내 총점</span><div class="total" data-s="t"></div>${AREA.map((t, i) => `<div class="kv"><span>${t}</span><b data-s="${i}"></b></div>`).join('')}
   ${me.adj ? `<p class="small" style="margin-top:12px">담당자 조정 ${me.adj.v > 0 ? '+' : ''}${esc(me.adj.v)}점: ${esc(me.adj.why)}</p>` : ''}
   <div style="display:grid;gap:10px;margin-top:20px">${st === '제출' ? (me.req && !me.proxy ? '' : '<button data-a="recall">제출 취소하고 고치기</button>') : st === '완료' || (st !== '수정요청' && closed()) ? '' : `<button class="main" data-a="submit">${st === '수정요청' ? '다시 제출하기' : '제출하기'}</button>`}</div>
-  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p><p class="small sub" style="margin-top:6px">버전 1211-15</p></aside></div></main>`;
+  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p><p class="small sub" style="margin-top:6px">버전 1211-16</p></aside></div></main>`;
   sums();
   if (focus) { const f = $(`[data-f="${focus}"]`); if (f) f.focus({ preventScroll: true }); }
 }
