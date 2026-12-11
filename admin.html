@@ -10,14 +10,14 @@
 <meta name="theme-color" content="#0b3f4a">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=1211-13">
+<link rel="stylesheet" href="style.css?v=1211-15">
 </head>
 <body>
 <div id="app"></div>
 <div id="print"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1211-13"></script>
-<script src="xlsx.js?v=1211-13"></script>
+<script src="common.js?v=1211-15"></script>
+<script src="xlsx.js?v=1211-15"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusA') || '', P = [], cfg = DEFAULT_CFG, tab = 'home', filter = '', cur = '', flags = {}, pins = null, logs = null, busy = false, cfgTab = 'base', hd = null;
@@ -74,7 +74,7 @@ function checks() {
 }
 function draw() {
   const wait = writers().filter(p => p.status === '제출').length;
-  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1211-13</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main>`;
+  app.innerHTML = `<header><strong>성과급 평가</strong><nav>${[['home', '전체 현황'], ['review', '제출 확인 ' + wait], ['result', '등급 결과'], ['people', '명단·비밀번호'], ['config', '설정']].map(([k, t]) => `<button data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><span class="r small">버전 1211-15</span><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></header><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main>`;
 }
 const VIEW = {
   home() {
@@ -110,6 +110,7 @@ const VIEW = {
     if (left.length) return demoBtn() + `<h1>아직 ${left.length}명이 남았습니다</h1><p class="sub">모두 확인 완료가 되면 순위와 등급이 나옵니다.</p><p>${left.map(p => esc(p.name) + ' (' + label[p.status] + ')').join(', ')}</p>`;
     const blocks = ['정규', '기간제'].map(k => rank(P, cfg, k, vote)).map((r, i) => ({ ...r, kind: ['정규', '기간제'][i] })).filter(r => r.n), hold = blocks.some(b => b.ties.length), noInfo = P.filter(p => p.kind !== '테스트' && (!p.info.birth || !subjOf(p))), fh = P.some(p => fixedHealth(p, cfg) && !aimOf(p));
     return `<div class="row"><div class="grow"><h1>등급 결과</h1><p class="sub">순위와 등급은 이 화면에서만 계산하고 서버에 저장하지 않습니다.</p></div><button data-a="edu" ${hold ? 'disabled' : ''}>교육청 제출용 엑셀</button><button data-a="xlsx" ${hold ? 'disabled' : ''}>총괄평가표 엑셀</button><button data-a="pList" ${hold ? 'disabled' : ''}>위원회 자료 인쇄</button><button data-a="pEach" ${hold ? 'disabled' : ''}>최종 확인표 A4</button><button class="main" data-a="pB4" ${hold ? 'disabled' : ''}>최종 확인표 B4</button></div>
+    ${eduCard(hold)}
     ${cfg.due ? `<p class="ok">이의 신청 마감: <b>${esc(cfg.due)}</b>. 마감이 지난 뒤 최종 확인표를 나눠 드리세요.</p>` : ''}${noInfo.length ? `<p class="msg">생년월일이나 과목이 없는 분: ${noInfo.map(p => esc(p.name)).join(', ')} (명단·비밀번호에서 입력)</p>` : ''}${fh ? '<p class="msg">제출용 명부에서 보건교사의 순위와 점수는 비어 있습니다. 서식에 옮긴 뒤 직접 확인해 주세요.</p>' : ''}
     ${blocks.map(b => { const all = [...b.list, ...b.health, ...b.low], cnt = g => all.filter(x => x.grade === g).length; return `<section style="display:grid;gap:12px"><h2>${b.kind} ${b.n}명: S ${cnt('S')}, A ${cnt('A')}, B ${cnt('B')}</h2><p><b>${headOf(b.kind).t}</b></p><p class="sub">배분 기준표 ${b.n}명: S ${b.q[0]}, A ${b.q[1]}, B ${b.q[2]}</p>
     ${b.tiesAll.map(g => `<div class="msg"><b>등급 경계에 완전한 동점이 있습니다. 위원회 투표 순위를 넣어 주세요.</b><div class="row" style="margin-top:8px">${g.map(x => `<label>${esc(x.name)} <input type="number" min="1" style="width:80px" data-vote="${x.id}" value="${esc(vote[x.id])}"></label>`).join('')}</div></div>`).join('')}
@@ -185,6 +186,15 @@ const ACT = {
   add: () => { const people = $('#paste').value.split(/\r?\n/).map(l => l.split(/\t|,/).map(x => x.trim())).filter(x => x[0]).map(([name, kind]) => ({ name, kind: kind || '정규' })); if (!people.length) return toast('명단을 붙여넣어 주세요.'); once(async () => { await call('adminAdd', { people }); toast(people.length + '명을 추가했습니다.'); }); },
   clNo: () => { cl = null; draw(); },
   trNo: () => { tc = null; draw(); },
+  edSave: () => edSaveNow('교육청 서식 정보를 저장했습니다.'),
+  edClear: () => { ed.files = []; draw(); },
+  edGo: async () => {
+    if (!ed.files.length) return toast('서식 파일을 먼저 올려 주세요.', true);
+    if (edDirty) await edSaveNow();
+    const D = eduData(); let n = 0;
+    for (const f of ed.files) { const B = xBook(f.buf); fillBook(B, f.kind, D); const a = document.createElement('a'); a.href = URL.createObjectURL(xSave(B)); a.download = (demo ? '가상_' : '') + f.name.replace(/\.xlsx$/i, '') + '_채움.xlsx'; document.body.appendChild(a); a.click(); a.remove(); n++; await new Promise(r => setTimeout(r, 400)); }
+    toast(`채운 서식 ${n}개를 내려받았습니다. 교육청에 내기 전에 한 번 열어 확인해 주세요.`);
+  },
   ldGo: () => ldSave('부장 지정을 저장했습니다.'),
   ldAdd: () => { const v = $('#ldNew').value.trim(); if (!v) return toast('부서 이름을 적어 주세요.', true); if (ldList().some(x => x.d === v)) return toast('같은 이름의 부서가 있습니다.', true); ldList().push({ d: v, id: '' }); ldSave(v + ' 칸을 추가했습니다.'); },
   jobMore: () => { jobOpen = true; draw(); },
@@ -344,7 +354,7 @@ function stripPages() {
   let out = ''; for (let i = 0; i < list.length; i += 3) out += `<div class="b4">${list.slice(i, i + 3).map(strip).join('')}</div>`;
   return out;
 }
-const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-13', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
+const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-15', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
 let tt = null;
 const TT_OFF = /^(진독|진논|논술|창공|환경)/, ttBase = s => s.split('|')[0], ttName = s => (ttMine[ttBase(s)] || TT_NAME[ttBase(s)] || ttBase(s)) + (s.includes('|') ? '(3학년)' : '');
 const TT_NAME = { 심국: '심화국어', 언매: '언어와 매체', 화작: '화법과 작문', 확통: '확률과 통계', 미적: '미적분', 수탐: '수학과제 탐구', 영독: '영어 독해와 작문', 영미: '영미 문학 읽기', 영문: '영어권 문화', 사문: '사회·문화', 윤사: '윤리와 사상', 현윤: '현대사회와 윤리', 법사: '법과 사회', 세지: '세계지리', 여지: '여행지리', 도시: '도시의 미래 탐구', 세계: '세계사', 동아: '동아시아 역사 기행', 국사: '한국사', 사탐: '사회문제 탐구', 과실: '과학탐구실험', 생과: '생활과 과학', 물질: '물질과 에너지', 역학: '역학과 에너지', 물리: '물리학', 물리Ⅱ: '물리학Ⅱ', 생명: '생명과학', 생명Ⅱ: '생명과학Ⅱ', 지구: '지구과학', 지구Ⅱ: '지구과학Ⅱ', 일어: '일본어', 일회: '일본어 회화', 중회: '중국어 회화' };
@@ -458,7 +468,231 @@ function clCard() {
   ${no.length ? `<p class="msg"><b>명단에 없어서 넣지 않는 이름:</b> ${no.map(esc).join(', ')}</p>` : ''}${rest.length ? `<p class="msg"><b>현황표에 없는 선생님:</b> ${rest.map(p => esc(p.name)).join(', ')}<br><span class="small">빈칸으로 두고 본인이 고릅니다. "담당함"을 고르면 전체 현황에 알려 드립니다.</span></p>` : ''}
   <div class="scroll"><table><thead><tr><th>이름</th><th>동아리</th><th></th></tr></thead><tbody>${ok.map(x => `<tr><td class="b">${esc(x.p.name)}</td><td>${esc(x.club)}${x.half ? ' <b>(한 학기)</b>' : ''}</td><td class="small">${['미제출', '작성중'].includes(x.p.status) ? '' : '이미 제출, 비교만'}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
-let tc = null, at = null, atN = null, atPaste = false;
+let tc = null, at = null, atN = null, atPaste = false, ed = { files: [] }, edS0 = null, edDirty = false;
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = d => { let c = 0xFFFFFFFF; for (let i = 0; i < d.length; i++) c = CRC[(c ^ d[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipRead(b) {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), T = new TextDecoder(), L = [];
+  let e = b.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--;
+  if (e < 0) throw new Error('엑셀 파일이 아닙니다.');
+  for (let i = v.getUint32(e + 16, true), k = v.getUint16(e + 10, true); k; k--) {
+    const n = v.getUint16(i + 28, true), name = T.decode(b.subarray(i + 46, i + 46 + n)), h = v.getUint32(i + 42, true), s = h + 30 + v.getUint16(h + 26, true) + v.getUint16(h + 28, true);
+    L.push({ name, method: v.getUint16(i + 10, true), time: v.getUint16(i + 12, true), date: v.getUint16(i + 14, true), crc: v.getUint32(i + 16, true), us: v.getUint32(i + 24, true), raw: b.subarray(s, s + v.getUint32(i + 20, true)) });
+    i += 46 + n + v.getUint16(i + 30, true) + v.getUint16(i + 32, true);
+  }
+  return L;
+}
+const zipText = en => new TextDecoder().decode(en.method ? inflate(en.raw) : en.raw);
+function zipWrite(L) {
+  const E = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (const en of L) {
+    let data = en.raw, method = en.method, crc = en.crc, us = en.us;
+    if (en.text !== undefined) { data = E.encode(en.text); method = 0; crc = crc32(data); us = data.length; }
+    const nb = E.encode(en.name), h = new Uint8Array(30 + nb.length), d = new DataView(h.buffer);
+    d.setUint32(0, 0x04034b50, true); d.setUint16(4, 20, true); d.setUint16(8, method, true); d.setUint16(10, en.time || 0, true); d.setUint16(12, en.date || 33, true); d.setUint32(14, crc, true); d.setUint32(18, data.length, true); d.setUint32(22, us, true); d.setUint16(26, nb.length, true); h.set(nb, 30);
+    const c = new Uint8Array(46 + nb.length), w = new DataView(c.buffer);
+    w.setUint32(0, 0x02014b50, true); w.setUint16(4, 20, true); w.setUint16(6, 20, true); w.setUint16(10, method, true); w.setUint16(12, en.time || 0, true); w.setUint16(14, en.date || 33, true); w.setUint32(16, crc, true); w.setUint32(20, data.length, true); w.setUint32(24, us, true); w.setUint16(28, nb.length, true); w.setUint32(42, off, true); c.set(nb, 46);
+    parts.push(h, data); cen.push(c); off += h.length + data.length;
+  }
+  const end = new Uint8Array(22), q = new DataView(end.buffer), cs = cen.reduce((a, x) => a + x.length, 0);
+  q.setUint32(0, 0x06054b50, true); q.setUint16(8, L.length, true); q.setUint16(10, L.length, true); q.setUint32(12, cs, true); q.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, end], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+const xNorm = s => String(s == null ? '' : s).replace(/\s/g, '');
+const xCol = s => { let n = 0; for (const ch of s) n = n * 26 + ch.charCodeAt(0) - 64; return n; }, xLet = n => { let s = ''; while (n) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = (n - m - 1) / 26; } return s; };
+function xBook(buf) {
+  const L = zipRead(buf), get = n => L.find(x => x.name === n), P = s => new DOMParser().parseFromString(s, 'application/xml'), RNS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const wb = P(zipText(get('xl/workbook.xml'))), rel = P(zipText(get('xl/_rels/workbook.xml.rels'))), rid = {};
+  [...rel.getElementsByTagNameNS('*', 'Relationship')].forEach(r => rid[r.getAttribute('Id')] = r.getAttribute('Target'));
+  const ss = get('xl/sharedStrings.xml') ? [...P(zipText(get('xl/sharedStrings.xml'))).getElementsByTagNameNS('*', 'si')].map(x => [...x.getElementsByTagNameNS('*', 't')].filter(t => !t.closest || !t.parentNode || t.parentNode.localName !== 'rPh').map(t => t.textContent).join('')) : [];
+  const sheets = [...wb.getElementsByTagNameNS('*', 'sheet')].map(s => { const t = (rid[s.getAttributeNS(RNS, 'id') || s.getAttribute('r:id')] || '').replace(/^\//, '').replace(/^xl\//, ''); return { name: s.getAttribute('name'), path: 'xl/' + t }; });
+  return { L, get, P, wb, ss, sheets, docs: {}, log: [] };
+}
+function xSheet(B, sh) {
+  const en = B.get(sh.path), doc = B.docs[sh.path] || (B.docs[sh.path] = B.P(zipText(en))), root = doc.documentElement, ns = root.namespaceURI, pf = root.prefix, mk = n => doc.createElementNS(ns, pf ? pf + ':' + n : n);
+  const sd = doc.getElementsByTagNameNS(ns, 'sheetData')[0], kids = (el, n) => [...el.childNodes].filter(x => x.localName === n);
+  const text = c => { const t = c.getAttribute('t'), v = kids(c, 'v')[0]; if (t === 's') return B.ss[Number(v && v.textContent)] || ''; if (t === 'inlineStr') { const is = kids(c, 'is')[0]; return is ? is.textContent : ''; } return v ? v.textContent : ''; };
+  const all = () => kids(sd, 'row').flatMap(r => kids(r, 'c').map(c => { const m = /^([A-Z]+)(\d+)$/.exec(c.getAttribute('r')); return { el: c, c: xCol(m[1]), r: Number(m[2]), t: xNorm(text(c)), f: kids(c, 'f').length > 0 }; }));
+  const row = n => { const R = kids(sd, 'row'); let x = R.find(r => Number(r.getAttribute('r')) === n); if (x) return x; x = mk('row'); x.setAttribute('r', n); sd.insertBefore(x, R.find(r => Number(r.getAttribute('r')) > n) || null); return x; };
+  const cell = (r, c) => { const R = row(r), C = kids(R, 'c'), ref = xLet(c) + r; let x = C.find(y => y.getAttribute('r') === ref); if (x) return x; x = mk('c'); x.setAttribute('r', ref); R.insertBefore(x, C.find(y => xCol(/^[A-Z]+/.exec(y.getAttribute('r'))[0]) > c) || null); return x; };
+  const isF = (r, c) => { const R = kids(sd, 'row').find(x => Number(x.getAttribute('r')) === r); const x = R && kids(R, 'c').find(y => y.getAttribute('r') === xLet(c) + r); return !!(x && kids(x, 'f').length); };
+  const set = (r, c, v) => { if (isF(r, c)) return false; const x = cell(r, c); kids(x, 'v').concat(kids(x, 'is')).forEach(n => x.removeChild(n)); x.removeAttribute('t'); if (v === '' || v == null) return true; if (typeof v === 'number' && isFinite(v)) { const n = mk('v'); n.textContent = String(v); x.appendChild(n); } else { x.setAttribute('t', 'inlineStr'); const is = mk('is'), t = mk('t'); t.setAttribute('xml:space', 'preserve'); t.textContent = String(v); is.appendChild(t); x.appendChild(is); } return true; };
+  const at = (r, c) => { const x = all().find(y => y.r === r && y.c === c); return x ? x.t : ''; };
+  const wipe = r => { const R = kids(sd, 'row').find(x => Number(x.getAttribute('r')) === r); if (R) kids(R, 'c').forEach(x => { kids(x, 'v').concat(kids(x, 'is'), kids(x, 'f')).forEach(n => x.removeChild(n)); x.removeAttribute('t'); }); };
+  return { all, set, at, isF, wipe, find: p => all().find(x => x.t && p(x.t)) };
+}
+function xSave(B) {
+  const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', S = new XMLSerializer();
+  Object.keys(B.docs).forEach(p => { B.get(p).text = head + S.serializeToString(B.docs[p]).replace(/^<\?xml[^>]*>\s*/, ''); });
+  const root = B.wb.documentElement, ns = root.namespaceURI; let cp = B.wb.getElementsByTagNameNS(ns, 'calcPr')[0];
+  if (!cp) { cp = B.wb.createElementNS(ns, root.prefix ? root.prefix + ':calcPr' : 'calcPr'); const after = [...root.childNodes].find(x => ['oleSize', 'customWorkbookViews', 'pivotCaches', 'smartTagPr', 'smartTagTypes', 'webPublishing', 'fileRecoveryPr', 'webPublishObjects', 'extLst'].includes(x.localName)); root.insertBefore(cp, after || null); }
+  cp.setAttribute('fullCalcOnLoad', '1'); B.get('xl/workbook.xml').text = head + S.serializeToString(B.wb).replace(/^<\?xml[^>]*>\s*/, '');
+  return zipWrite(B.L);
+}
+function edD8(y, m, d) { return Number(String(y) + String(m).padStart(2, '0') + String(d).padStart(2, '0')); }
+function edDefault() {
+  const Y = Number(cfg.year) || new Date().getFullYear(), feb = new Date(Date.UTC(Y + 1, 2, 0)).getUTCDate(); let d = 1; while (new Date(Date.UTC(Y, 2, d)).getUTCDay() !== 1) d++; if (d <= 3) d++;
+  return { office: '안양과천교육지원청', boss: [{ c: '교장', n: '', b: '', g: 'A' }, { c: '교감', n: '', b: '', g: 'A' }], per: { full: [edD8(Y, 3, 1), edD8(Y + 1, 2, feb)], s1: [edD8(Y, 3, d), edD8(Y, 8, 31)], s2: [edD8(Y, 9, 1), edD8(Y + 1, 2, feb)] }, dates: {} };
+}
+function edDate(p) { const S = edS(); if (!p) return ['', '']; if (S.dates[p.id]) return [...S.dates[p.id]]; return [...(p.info.term === '1' ? S.per.s1 : p.info.term === '2' ? S.per.s2 : S.per.full)]; }
+function edSaveNow(msg) { return new Promise(res => once(async () => { let d; try { d = await api('adminEdu', { v: edS() }, token); } catch (x) { res(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 저장할 수 있습니다.'); throw x; } edDirty = false; edS0 = null; take(d); if (msg) toast(msg); res(); })); }
+function bookKind(B) {
+  const n = B.sheets.map(s => xNorm(s.name)).join('|'), first = B.sheets[0] ? xSheet(B, B.sheets[0]).find(() => true) : null, k = /기간제/.test(first ? first.t : '') || /평가대상및제외자|2개월미만근무자/.test(n);
+  if (/개인성과급/.test(n)) return k ? 'KB' : 'B';
+  if (/순위명부|지급순위/.test(n)) return k ? 'KA' : 'A';
+  if (/교장_교감|교사\(고\)/.test(n)) return 'C';
+  if (k && /(^|\|)4\.고/.test(n)) return 'KC';
+  return '';
+}
+const KIND_T = { A: '정교사 · 지급 대상자 명단 서식', B: '정교사 · 지급액 계산표', C: '정교사 · 지급 등급 결정 및 지급액 현황', KA: '기간제 · 지급 대상자 명단 서식', KB: '기간제 · 지급액 계산표', KC: '기간제 · 지급 등급 결정 및 지급액 현황' };
+function edS() { if (!edS0) { const D = edDefault(), F = files.edu; edS0 = F ? { office: F.office || D.office, boss: F.boss && F.boss.length ? F.boss.map(x => ({ ...x })) : D.boss, per: { full: F.per && F.per.full[0] ? [...F.per.full] : D.per.full, s1: F.per && F.per.s1[0] ? [...F.per.s1] : D.per.s1, s2: F.per && F.per.s2[0] ? [...F.per.s2] : D.per.s2 }, dates: { ...(F.dates || {}) } } : D; } return edS0; }
+function edTables() {
+  const T = {};
+  ed.files.filter(f => f.kind === 'B' || f.kind === 'KB').forEach(f => { try { const B = xBook(f.buf), sh = B.sheets.find(s => xNorm(s.name) === '기초값2'); if (!sh) return; const C = xSheet(B, sh).all(), map = {}, days = {}; C.filter(c => c.c === 2 && c.t).forEach(c => { const v = C.find(y => y.r === c.r && y.c === 3); if (v && Number(v.t) > 0 && !(c.t in map)) map[c.t] = Number(v.t); }); C.filter(c => c.c === 12 && /^\d{1,2}$/.test(c.t)).forEach(c => { const v = C.find(y => y.r === c.r && y.c === 13); if (v && !(Number(c.t) in days)) days[Number(c.t)] = Number(v.t); }); if (Object.keys(map).length) T[f.kind === 'B' ? '정규' : '기간제'] = { map, days }; } catch (x) { } });
+  return T;
+}
+function edAmt(T, role, g, diff, s, e) {
+  const v = T && T.map[role + g + diff]; if (!v) return null;
+  s = String(s); e = String(e); const y1 = +s.slice(0, 4), m1 = +s.slice(4, 6), d1 = +s.slice(6, 8), y2 = +e.slice(0, 4), m2 = +e.slice(4, 6), d2 = +e.slice(6, 8); if (!y1 || !y2 || !m1 || !m2) return null;
+  const last = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate(), BC = last(y1, m1), BD = d1 === 1 ? 1 : 0, BH = last(y2, m2), BI = d2 === BH ? 1 : 0, bj = y1 * 12 + m1, bk = y2 * 12 + m2 - 1;
+  const J = bj > bk ? 0 : bk - bj + BD + BI, K = m1 === m2 ? 0 : (1 - BD) * (BC - d1 + 1), L = m1 === m2 ? d2 - d1 + 1 : (1 - BI) * d2, U = T.days[m1] || BC, V = T.days[m2] || BH, W = v / 12;
+  return { a: J === 12 ? v : Math.floor((W * J + (K ? W * K / U : 0) + (L ? W * L / V : 0)) / 10 + 1e-9) * 10, m: Math.min(12, J + Math.floor((K + L) / 30)) };
+}
+function eduData() {
+  const S = '과천여고', bd = p => !p.info.birth ? '' : p.info.birth[0] === '0' ? p.info.birth : Number(p.info.birth), nm = p => p.name.replace(/\s/g, ''), num = v => typeof v === 'number' ? Math.round(v * 10000) / 10000 : v, Es = edS(), T = edTables();
+  const grades = L => ['S', 'A', 'B'].flatMap(x => L.filter(p => p.grade === x));
+  const r = rank(P, cfg, '정규', vote), all = P.filter(p => (p.kind === '보건' ? '정규' : p.kind) === '정규'), off = all.filter(p => aimOf(p) === '제외'), paid = [...r.list, ...r.health], g = x => [...paid, ...r.low].filter(p => p.grade === x).length;
+  const cnt = f => ['S', 'A', 'B'].map(x => paid.filter(p => p.grade === x && f(p)).length), G = { 담임: cnt(p => jobLast(p.entry) === '담임'), 비담임: cnt(p => jobLast(p.entry) !== '담임'), 보직교사: cnt(p => jobLast(p.entry) === '부장'), 비보직교사: cnt(p => jobLast(p.entry) !== '부장') };
+  SUBJ.forEach(x => G[xNorm(x)] = cnt(p => subjOf(p) === x));
+  const quit = all.filter(p => aimOf(p) !== '제외' && (p.info.quit || aimOf(p) === '미지급'));
+  const boss = Es.boss.filter(x => x.n).map(x => { const s = Number(Es.per.full[0]) || '', e = Number(Es.per.full[1]) || '', A = edAmt(T['정규'], x.c, x.g, cfg.diff, s, e); return { c: x.c, n: x.n.replace(/\s/g, ''), b: x.b ? Number(x.b) || x.b : '', s, e, g: x.g, a: A && A.a }; });
+  const payT = grades(paid).map(p => { const d = edDate(p), s = Number(d[0]) || '', e = Number(d[1]) || '', A = edAmt(T['정규'], '교사', p.grade, cfg.diff, s, e); return { c: '교사', n: nm(p), b: bd(p), s, e, g: p.grade, a: A && A.a, m: A && A.m }; });
+  const D = {
+    S, office: Es.office, diff: cfg.diff, total: all.length, b: r.n, c: off.length, G, paidN: paid.length, hasT: !!T['정규'],
+    s1: { 기관명: S, 학교급별: '고', 설립별: '사', 차등지급률: cfg.diff, 총인원: all.length, 'S(': g('S'), 'A(': g('A'), 'B(': g('B'), 합계: r.n, ...Object.fromEntries(WHY.map(w => [xNorm(w), off.filter(p => (p.info.why || '기타') === w).length])) },
+    s3: grades(paid).concat(r.low).map(x => [S, x.rank || '', bd(x), nm(x), subjOf(x), x.s ? num(x.s.total) : '', x.grade, x.s ? '' : aimOf(x) === '미지급' ? '미지급' : '']),
+    s4: off.map(p => [S, bd(p), nm(p), p.info.why || '기타']),
+    s5: quit.map(p => [S, bd(p), nm(p), p.info.quit ? Number(String(p.info.quit).replace(/\D/g, '')) || p.info.quit : '', aimOf(p) === '미지급' ? 'X' : 'O', 'O', aimOf(p) === '미지급' ? '미지급' : '지급']),
+    pay: [...boss, ...payT], boss, sumT: payT.every(x => x.a != null) ? payT.reduce((a, x) => a + x.a, 0) : null, K: null
+  };
+  const kall = P.filter(p => p.kind === '기간제');
+  if (kall.length) {
+    const k = rank(P, cfg, '기간제', vote), koff = kall.filter(p => aimOf(p) === '제외'), kp = [...k.list, ...k.health], kg = x => [...kp, ...k.low].filter(p => p.grade === x).length;
+    const kpay = grades(kp).map(p => { const d = edDate(p), s = Number(d[0]) || '', e = Number(d[1]) || '', A = edAmt(T['기간제'], '기간제교사', p.grade, cfg.diff, s, e); return { c: '기간제교사', n: nm(p), b: bd(p), s, e, g: p.grade, a: A && A.a, m: A && A.m }; });
+    D.K = {
+      total: kall.length, b: k.n, c: koff.length, paidN: kp.length, hasT: !!T['기간제'],
+      s1: { 기관명: S, 학교급별: '고', 설립별: '사', 차등지급률: cfg.diff, 총인원: kall.length, 'S(': kg('S'), 'A(': kg('A'), 'B(': kg('B'), 합계: k.n, 징계사유: koff.filter(p => p.info.why === '징계처분').length, 타학교로경력합산: 0, 기타사유: koff.filter(p => p.info.why !== '징계처분').length },
+      s3: grades(kp).concat(k.low).map(x => [S, x.rank || '', bd(x), nm(x), x.s ? num(x.s.total) : '', x.grade, x.s ? '' : aimOf(x) === '미지급' ? '미지급' : '']),
+      s4: koff.map(p => [S, bd(p), nm(p), p.info.why === '징계처분' ? '징계사유 계약해지' : p.info.why || '기타사유']),
+      s5: kall.filter(p => aimOf(p) === '미지급').map(p => [S, bd(p), nm(p), 'X', 'O', '미지급']),
+      pay: kpay, sum: kpay.every(x => x.a != null) ? kpay.reduce((a, x) => a + x.a, 0) : null
+    };
+  }
+  return D;
+}
+function xTable(B, sh, heads, rows, label) {
+  const X = xSheet(B, sh), h0 = X.find(t => t === xNorm(heads[0]));
+  if (!h0) return B.log.push({ k: 'n', s: sh.name, m: `"${heads[0]}" 제목을 찾지 못해 비워 두었습니다.` });
+  const cells = X.all(), cols = heads.map(h => { const x = cells.filter(c => c.r >= h0.r && c.r <= h0.r + 2 && c.t.startsWith(xNorm(h))).sort((a, b) => a.r - b.r || a.c - b.c)[0]; return x ? x.c : null; });
+  const miss = heads.filter((h, i) => cols[i] === null); if (miss.length) return B.log.push({ k: 'n', s: sh.name, m: `"${miss.join('", "')}" 제목을 찾지 못해 비워 두었습니다.` });
+  const hr = Math.max(...heads.map((h, i) => cells.find(c => c.c === cols[i] && c.t.startsWith(xNorm(h))).r));
+  let start = hr + 1; if (label === 'B') { const f = cells.filter(c => c.r > hr && c.f).sort((a, b) => a.r - b.r)[0]; if (f) start = f.r; }
+  const endC = cells.filter(c => c.r >= start && c.c === cols[0] && /^합계/.test(c.t)).sort((a, b) => a.r - b.r)[0], end = endC ? endC.r - 1 : start + Math.max(rows.length, 1) - 1, cap = end - start + 1;
+  for (let r = start; r <= end; r++) cols.forEach(c => X.set(r, c, ''));
+  rows.slice(0, cap).forEach((v, i) => cols.forEach((c, j) => X.set(start + i, c, v[j])));
+  if (label === 'B') for (let r = start + rows.length; r <= end; r++) X.wipe(r);
+  B.log.push(rows.length > cap ? { k: 'n', s: sh.name, m: `칸이 ${cap}줄뿐이라 ${rows.length}명 중 ${cap}명만 넣었습니다. 서식에 줄을 늘린 뒤 다시 해 주세요.` } : { k: 'y', s: sh.name, m: rows.length ? `${rows.length > 1 ? start + '~' + (start + rows.length - 1) : start}행 · ${rows.length}명` : '해당자 없음' });
+  return { start, cap };
+}
+function xRow(B, sh, pairs, opt) {
+  const X = xSheet(B, sh), C = X.all(), h = C.find(c => c.t === '기관명');
+  if (!h) { B.log.push({ k: 'n', s: sh.name, m: '"기관명" 제목을 찾지 못해 비워 두었습니다.' }); return null; }
+  const fr = C.filter(c => c.r > h.r && c.f).sort((a, b) => a.r - b.r)[0], r0 = fr ? fr.r : h.r + 4, sC = C.find(c => c.r >= h.r && c.r < r0 && c.t.startsWith('S(')), miss = [], hit = (k, c) => c.r >= h.r - 1 && c.r < r0 && (k === '합계' ? sC && c.r === sC.r && c.c > sC.c && c.t === '합계' : k.startsWith('*') ? c.t.includes(k.slice(1)) : c.t.startsWith(k));
+  const rows = opt && opt.rows ? opt.rows : [pairs];
+  rows.forEach((P2, i) => P2.forEach(([k, v]) => { const x = C.filter(c => hit(k, c)).sort((a, b) => a.c - b.c)[0]; if (!x) { if (!i) miss.push(k.replace('*', '')); return; } X.set(r0 + i, x.c, v === null || v === undefined ? '' : v); }));
+  return { r0, miss };
+}
+function fillBook(B, kind, D) {
+  B.log = []; const K = D.K, kd = kind[0] === 'K';
+  if (kd && !K) { B.log.push({ k: 'n', s: '기간제', m: '명단에 기간제 선생님이 없어 채우지 않았습니다.' }); return B.log; }
+  const won = v => v == null ? '' : v, cnt0 = v => v || '';
+  B.sheets.forEach(sh => {
+    const n = xNorm(sh.name);
+    if (/작성안내|기초값|리스트박스/.test(n)) return;
+    if (kind === 'A') {
+      if (/지급현황/.test(n)) { const R = xRow(B, sh, Object.entries(D.s1)); if (R) B.log.push(R.miss.length ? { k: 'w', s: sh.name, m: `${R.r0}행 · 못 찾은 칸: ${R.miss.join(', ')}` } : { k: 'y', s: sh.name, m: `${R.r0}행 · 총원 ${D.total}, S ${D.s1['S(']} · A ${D.s1['A(']} · B ${D.s1['B(']}${D.c ? ', 제외 ' + D.c : ''}` }); }
+      else if (/복무현황/.test(n)) B.log.push({ k: 'w', s: sh.name, m: '휴직·파견 기간은 프로그램에 없어 비워 둡니다. 해당자가 있으면 직접 적어 주세요.' });
+      else if (/순위/.test(n)) xTable(B, sh, ['소속기관', '순위', '생년월일', '성명', '과목', '평가결과점수', '등급', '비고'], D.s3);
+      else if (/제외자/.test(n)) xTable(B, sh, ['소속기관', '생년월일', '성명', '제외사유'], D.s4);
+      else if (/퇴직자/.test(n)) xTable(B, sh, ['소속기관', '생년월일', '성명', '퇴직일자', '2개월이상근무', '평가대상인원', '성과급지급여부'], D.s5);
+      else if (/등급자/.test(n)) {
+        const X = xSheet(B, sh), p = X.find(t => t === '사립'), lc = X.find(t => t === '비담임');
+        if (!p || !lc) return B.log.push({ k: 'n', s: sh.name, m: '"사립" 또는 "비 담임" 칸을 찾지 못해 비워 두었습니다.' });
+        const rows = [...new Set(X.all().filter(c => c.c === lc.c && c.r > p.r + 1 && c.t).map(c => c.r))], miss = []; let k = 0;
+        rows.forEach(r => { const t = X.at(r, lc.c); if (t === '계') return; const v = D.G[t]; if (!v) return miss.push(t); [0, 1, 2].forEach(i => X.set(r, p.c + i, v[i] || '')); k++; });
+        B.log.push({ k: miss.length ? 'w' : 'y', s: sh.name, m: `사립 칸 ${k}줄${miss.length ? ' · 모르는 줄: ' + miss.join(', ') : ''}` });
+      }
+    } else if (kind === 'KA') {
+      if (/평가대상및제외자/.test(n)) { const R = xRow(B, sh, Object.entries(K.s1)); if (R) B.log.push(R.miss.length ? { k: 'w', s: sh.name, m: `${R.r0}행 · 못 찾은 칸: ${R.miss.join(', ')}` } : { k: 'y', s: sh.name, m: `${R.r0}행 · 총원 ${K.total}, S ${K.s1['S(']} · A ${K.s1['A(']} · B ${K.s1['B(']}${K.c ? ', 제외 ' + K.c : ''}` }); }
+      else if (/복무현황/.test(n)) B.log.push({ k: 'w', s: sh.name, m: '계약기간·복무 내용은 비워 둡니다. 필요한 분만 직접 적어 주세요.' });
+      else if (/순위/.test(n)) xTable(B, sh, ['소속기관', '순위', '생년월일', '성명', '평가결과점수', '등급', '비고'], K.s3);
+      else if (/제외자/.test(n)) xTable(B, sh, ['소속기관', '생년월일', '성명', '제외사유'], K.s4);
+      else if (/2개월미만/.test(n)) xTable(B, sh, ['소속기관', '생년월일', '성명', '타학교에서', '평가대상인원', '성과급지급여부'], K.s5);
+      else if (/지급실적/.test(n)) {
+        if (!K.hasT) return B.log.push({ k: 'w', s: sh.name, m: '기간제 지급액 계산표를 같이 올려야 금액을 채울 수 있습니다. 비워 두었습니다.' });
+        const X = xSheet(B, sh), C = X.all(), hc = C.find(c => c.t.startsWith('지급인원')), ha = C.find(c => c.t.startsWith('지급금액')), gc = C.find(c => c.t === '등급');
+        if (!hc || !ha || !gc) return B.log.push({ k: 'n', s: sh.name, m: '"등급 · 지급인원 · 지급금액" 제목을 찾지 못해 비워 두었습니다.' });
+        let lab = '', k = 0; const left = K.pay.slice();
+        [...new Set(C.filter(c => c.r > gc.r).map(c => c.r))].sort((a, b) => a - b).forEach(r => { const a = X.at(r, 1); if (a) lab = a; const g = X.at(r, gc.c); if (!['S', 'A', 'B'].includes(g) || /총계/.test(lab)) return; const m = /(\d+)개월이상-(\d+)개월미만/.exec(lab), lo = m ? +m[1] : /12개월/.test(lab) ? 12 : null, hi = m ? +m[2] : 99; if (lo === null) return; const L = K.pay.filter(x => x.g === g && x.m >= lo && x.m < hi); L.forEach(x => left.splice(left.indexOf(x), 1)); X.set(r, hc.c, cnt0(L.length)); X.set(r, ha.c, L.length ? L.reduce((s, x) => s + x.a, 0) : ''); k += L.length; });
+        B.log.push(left.length ? { k: 'w', s: sh.name, m: `${k}명 넣음 · 근무 기간 구간에 맞지 않는 ${left.length}명(2개월 미만 등)은 넣지 않았습니다.` } : { k: 'y', s: sh.name, m: `근무 개월별 ${k}명 · ${K.sum.toLocaleString()}원` });
+      }
+    } else if (kind === 'B' || kind === 'KB') {
+      if (!/개인성과급/.test(n)) return;
+      const pay = kind === 'B' ? D.pay : K.pay, nb = kind === 'B' ? D.boss.length : 0;
+      if (/합산/.test(n)) xTable(B, sh, ['연번', '성명', '직급', '생년월일'], pay.map((x, i) => [i + 1, x.n, x.c, x.b]), 'B');
+      else {
+        const X = xSheet(B, sh), w = X.find(t => t === '근무기간');
+        if (!w) return B.log.push({ k: 'n', s: sh.name, m: '"근무기간" 제목을 찾지 못해 비워 두었습니다.' });
+        const cells = X.all(), find = h => { const x = cells.find(c => c.r >= w.r - 1 && c.r <= w.r + 1 && c.t.startsWith(h)); return x && x.c; }, cols = [find('연번'), find('성명'), find('직급'), find('생년월일'), w.c, w.c + 1, find('차등'), find('성과상여금등급') || find('등급')];
+        if (cols.some(c => !c)) return B.log.push({ k: 'n', s: sh.name, m: '제목 칸 일부를 찾지 못해 비워 두었습니다.' });
+        const f = cells.filter(c => c.r > w.r && c.f).sort((a, b) => a.r - b.r)[0], start = f ? f.r : w.r + 2, endC = cells.find(c => c.c === cols[0] && c.r >= start && /^합계/.test(c.t)), end = endC ? endC.r - 1 : start + pay.length - 1, cap = end - start + 1;
+        for (let r = start; r <= end; r++) cols.forEach(c => X.set(r, c, ''));
+        pay.slice(0, cap).forEach((x, i) => [i + 1, x.n, x.c, x.b, x.s, x.e, D.diff, x.g].forEach((v, j) => X.set(start + i, cols[j], v)));
+        for (let r = start + pay.length; r <= end; r++) X.wipe(r);
+        const sum = pay.every(x => x.a != null) ? pay.reduce((a, x) => a + x.a, 0) : null;
+        B.log.push(pay.length > cap ? { k: 'n', s: sh.name, m: `칸이 ${cap}줄뿐이라 ${pay.length}명 중 ${cap}명만 넣었습니다. 서식에 줄을 늘린 뒤 다시 해 주세요.` } : { k: kind === 'B' && nb < 2 ? 'w' : 'y', s: sh.name, m: `${start}행부터 · ${kind === 'B' ? '교사' : '기간제'} ${pay.length - nb}명${nb ? ' + ' + D.boss.map(x => x.c).join('·') : ''}${sum != null ? ' · 합계 ' + sum.toLocaleString() + '원' : ''}${kind === 'B' && nb < 2 ? ' · 교장·교감 이름을 아래에 적어 주세요' : ''}` });
+      }
+    } else if (kind === 'C') {
+      if (/교사/.test(n) && !/교장/.test(n)) { const R = xRow(B, sh, [['교육지원청명', D.office], ...Object.entries(D.s1), ['*지급결정금액', won(D.sumT)]]); if (R) B.log.push({ k: R.miss.length || D.sumT == null ? 'w' : 'y', s: sh.name, m: `${R.r0}행 · 총원 ${D.total}, S ${D.s1['S(']} · A ${D.s1['A(']} · B ${D.s1['B(']}` + (D.sumT != null ? ` · 지급액 ${D.sumT.toLocaleString()}원` : ' · 정교사 지급액 계산표를 같이 올려야 금액이 들어갑니다') + (R.miss.length ? ` · 못 찾은 칸: ${R.miss.join(', ')}` : '') }); }
+      else if (/교장/.test(n)) {
+        if (!D.boss.length) return B.log.push({ k: 'w', s: sh.name, m: '교장·교감 이름을 아래에 적어 주세요. 비워 두었습니다.' });
+        const R = xRow(B, sh, null, { rows: D.boss.map(x => [['교육지원청명', D.office], ['기관명', D.S], ['학교급별', '고'], ['설립별', '사'], ['대상자', x.c], ['차등지급률', D.diff], ['총인원', 1], ['S(', x.g === 'S' ? 1 : ''], ['A(', x.g === 'A' ? 1 : ''], ['B(', x.g === 'B' ? 1 : ''], ['합계', 1], ['*지급결정금액', won(x.a)]]) });
+        if (R) B.log.push({ k: R.miss.length || D.boss.some(x => x.a == null) ? 'w' : 'y', s: sh.name, m: `${R.r0}행부터 · ${D.boss.map(x => x.c + ' ' + x.g + (x.a != null ? ' ' + x.a.toLocaleString() + '원' : '')).join(', ')}${D.boss.some(x => x.a == null) ? ' · 정교사 지급액 계산표를 같이 올려야 금액이 들어갑니다' : ''}${R.miss.length ? ' · 못 찾은 칸: ' + R.miss.join(', ') : ''}` });
+      }
+    } else if (kind === 'KC') {
+      if (!/고/.test(n)) return;
+      const R = xRow(B, sh, [['교육지원청명', D.office], ...Object.entries(K.s1), ['성과상여금지급액', won(K.sum)]]);
+      if (R) B.log.push({ k: R.miss.length || K.sum == null ? 'w' : 'y', s: sh.name, m: `${R.r0}행 · 총원 ${K.total}, S ${K.s1['S(']} · A ${K.s1['A(']} · B ${K.s1['B(']}` + (K.sum != null ? ` · 지급액 ${K.sum.toLocaleString()}원` : ' · 기간제 지급액 계산표를 같이 올려야 금액이 들어갑니다') + (R.miss.length ? ` · 못 찾은 칸: ${R.miss.join(', ')}` : '') });
+    }
+  });
+  return B.log;
+}
+function eduCard(hold) {
+  const S = edS(), one = P.filter(p => p.kind !== '테스트' && (p.kind === '기간제' || ['1', '2'].includes(p.info.term)) && aimOf(p) !== '제외').sort((a, b) => (a.kind === '기간제') - (b.kind === '기간제')), D = !hold && ed.files.length ? eduData() : null;
+  const order = ['C', 'A', 'B', 'KC', 'KA', 'KB'], logs = D ? ed.files.slice().sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)).map(f => { try { const B = xBook(f.buf); return { f, L: fillBook(B, f.kind, D) }; } catch (x) { return { f, L: [{ k: 'n', s: '파일', m: '읽는 중 오류: ' + x.message }] }; } }) : [];
+  const ic = { y: '<i class="y">✓</i>', w: '<i class="w">!</i>', n: '<i class="n">✕</i>' }, inp = (k, v, w) => `<input data-edu="${k}" value="${esc(v || '')}" style="width:${w || 110}px" inputmode="numeric">`;
+  const ck = (X, t) => X ? [[X.total === X.b + X.c, `${t} 총원 = 평가대상 + 제외 (${X.total} = ${X.b} + ${X.c})`], [X.s3.length === X.b, `${t} 순위 명부 ${X.s3.length}명 = 평가대상 ${X.b}명`], [X.s4.length === X.c, `${t} 제외자 명부 ${X.s4.length}명 = 제외 ${X.c}명`]] : [];
+  const chk = D ? [...ck(D, '정교사'), [D.s3.filter(x => x[7] === '미지급').length === D.s5.filter(x => x[6] === '미지급').length, `정교사 순위 명부 미지급 = 퇴직자 명부 미지급 ${D.s5.filter(x => x[6] === '미지급').length}명`], [['담임', '비담임'].reduce((a, k) => a + D.G[k].reduce((x, y) => x + y, 0), 0) === D.paidN, `6-3 합계 = 지급 인원 ${D.paidN}명`], ...ck(D.K, '기간제')] : [];
+  const have = new Set(ed.files.map(f => f.kind)), need = ['C', 'A', 'B'].concat(P.some(p => p.kind === '기간제') ? ['KC', 'KA', 'KB'] : []).filter(k => !have.has(k));
+  return `<section class="card pad" style="display:grid;gap:18px;margin-top:16px"><div class="row"><div class="grow"><h2>교육청 서식 채우기</h2><p class="sub small">교육청에서 내려온 엑셀 서식을 그대로 올리면, 등급 결과를 알맞은 칸에 채워 돌려 드립니다. 정교사 3개, 기간제 3개를 한꺼번에 올려도 됩니다. 서식의 테두리·수식·확인칸은 그대로 남습니다.${hold ? ' <b style="color:#b71c1c">동점 처리를 먼저 끝내야 쓸 수 있습니다.</b>' : ''}</p></div>${ed.files.length ? '<button data-a="edClear">올린 서식 지우기</button>' : ''}<label class="filebtn" tabindex="0">서식 파일 올리기 (여러 개 가능)<input type="file" accept=".xlsx" multiple data-edufile hidden></label></div>
+  <div><h3 class="edh"><span class="step">1</span>올린 서식</h3>${ed.files.length ? `<div class="fs">${logs.map(({ f, L }) => `<div class="f ${L.some(x => x.k === 'n') ? 'bad' : 'ok'}"><h3>${esc(f.name)}<br><span class="sub small" style="font-weight:400">${KIND_T[f.kind]}</span></h3><ul class="ck">${L.map(x => `<li>${ic[x.k]}<span><b>${esc(x.s)}</b> ${esc(x.m)}</span></li>`).join('')}</ul></div>`).join('')}</div>` : '<p class="sub">아직 올린 서식이 없습니다.</p>'}${need.length ? `<p class="sub small" style="margin:8px 0 0">아직 안 올린 서식: ${need.map(k => KIND_T[k]).join(', ')}${need.some(k => k === 'B' || k === 'KB') ? ' · 지급액 계산표가 있어야 현황서식의 금액이 들어갑니다' : ''}</p>` : ''}</div>
+  <div><h3 class="edh"><span class="step">2</span>프로그램에 없는 정보 <span class="sub small" style="font-weight:400">저장하면 다음에도 남습니다</span></h3><div class="fs">
+  <div class="f"><b>교육지원청 · 교장·교감</b><label class="row" style="gap:8px">교육지원청명 <input data-edu="office||" value="${esc(S.office)}" style="width:180px"></label><table class="mini"><thead><tr><th>직급</th><th>성명</th><th>생년월일</th><th>등급</th></tr></thead><tbody>${S.boss.map((x, i) => `<tr><td>${esc(x.c)}</td><td><input data-edu="boss|${i}|n" value="${esc(x.n)}" style="width:110px"></td><td>${inp(`boss|${i}|b`, x.b, 100)}</td><td><select data-edu="boss|${i}|g">${['S', 'A', 'B'].map(g => `<option ${x.g === g ? 'selected' : ''}>${g}</option>`).join('')}</select></td></tr>`).join('')}</tbody></table></div>
+  <div class="f"><b>근무 기간</b><table class="mini"><thead><tr><th></th><th>시작일</th><th>종료일</th></tr></thead><tbody>${[['full', '1년 근무'], ['s1', '1학기 근무'], ['s2', '2학기 근무']].map(([k, t]) => `<tr><td class="small">${t}</td><td>${inp(`per|${k}|0`, S.per[k][0])}</td><td>${inp(`per|${k}|1`, S.per[k][1])}</td></tr>`).join('')}${one.length ? `<tr><td colspan="3" class="small sub" style="padding-top:10px">한 학기 근무자 · 기간제 선생님 (계약 기간이 다르면 고쳐 주세요)</td></tr>` : ''}${one.map(p => { const d = edDate(p); return `<tr><td class="small"><b>${esc(p.name)}</b> ${p.kind === '기간제' ? '기간제' : p.info.term + '학기'}</td><td>${inp(`dates|${p.id}|0`, d[0])}</td><td>${inp(`dates|${p.id}|1`, d[1])}</td></tr>`; }).join('')}</tbody></table><p class="sub small" style="margin:0">날짜는 20260301처럼 8자리로 적어 주세요.</p></div>
+  </div><div class="row" style="margin-top:10px"><button data-a="edSave">이 정보 저장</button><span class="sub small">고친 뒤 저장하면 위 결과에 바로 반영됩니다. 내려받을 때도 함께 저장됩니다.</span></div></div>
+  ${D ? `<div><h3 class="edh"><span class="step">3</span>서식 확인칸 미리 보기</h3><div class="chk">${chk.map(([ok, t]) => `<div><b class="${ok ? 'y' : 'n'}">${ok ? 'TRUE' : 'FALSE'}</b> ${t}</div>`).join('')}<div><b class="w">금액</b> 정교사 ${D.sumT != null ? D.sumT.toLocaleString() + '원' : '계산표 필요'}${D.K ? ` · 기간제 ${D.K.sum != null ? D.K.sum.toLocaleString() + '원' : '계산표 필요'}` : ''} · 차등지급률 ${D.diff}%</div></div></div>` : ''}
+  <div class="row"><button class="main" data-a="edGo" ${hold || !ed.files.length ? 'disabled' : ''}>채운 서식 내려받기${ed.files.length ? ` (${ed.files.length}개)` : ''}</button><span class="sub small">파일 이름 뒤에 "_채움"이 붙습니다. 교육청에 내기 전에 한 번 열어 확인해 주세요.</span></div></section>`;
+}
 function atBuild(n, old) { const o = []; [1, 2, 3].forEach(g => { for (let c = 1; c <= (n[g] || 0); c++) o.push(old.find(x => String(x.g) === String(g) && String(x.c) === String(c)) || { g: String(g), c: String(c), ids: ['', ''], r: '' }); }); return o; }
 function atList() {
   if (!at) { const f = files.att; atN = f && f.n ? { ...f.n } : { 1: 5, 2: 5, 3: 6 }; at = atBuild(atN, f ? f.list.map(x => ({ g: String(x.g), c: String(x.c), ids: [x.ids[0] || '', x.ids[1] || x.ids[0] || ''], r: x.r === null ? '' : String(x.r) })) : []); }
@@ -582,7 +816,7 @@ const openWrite = id => {
   if (p.pin === '사용중' && !confirm(p.name + ' 선생님은 직접 로그인해서 쓰고 있습니다. 그래도 대신 작성할까요?')) return;
   if (demo) return toast('가상 자료로 미리 보는 중에는 대신 작성할 수 없습니다.');
   const w = window.open('', '_blank'); if (!w) return toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.');
-  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-13', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
+  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-15', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
 };
 addEventListener('focus', () => { if (wrote && token && !demo && !busy && ['home', 'review'].includes(tab)) once(() => call('adminList')); });
 const makePins = ids => once(async () => { const d = await api('adminPins', { ids }, token); pins = d.pins; take(d.list); scrollTo(0, 0); });
@@ -603,9 +837,10 @@ app.addEventListener('click', ev => {
   else if (d.del) { const p = P.find(x => x.id === d.del); if (confirm((aimOf(p) === '제외' ? '지급 제외자는 총원에 들어가야 하므로 명단에 남겨 두어야 합니다.\n\n그래도 ' : '') + p.name + ' 선생님을 명단에서 삭제할까요? 작성한 평가표도 함께 지워집니다.')) once(() => call('adminRemove', { id: p.id })); }
   else if (d.a) ACT[d.a]();
 });
-app.addEventListener('input', ev => { const t = ev.target; if (t.dataset.ld !== undefined) { ldList()[Number(t.dataset.ld)].id = t.value; draw(); return; } if (t.dataset.flag) flags[t.dataset.flag] = t.value; if (t.dataset.att) { const [i, f, j] = t.dataset.att.split('|'), x = atList()[i]; if (f === 'ids') { const old = x.ids[0]; x.ids[j] = t.value; if (j === '0' && (!x.ids[1] || x.ids[1] === old)) x.ids[1] = t.value; draw(); } else x[f] = t.value; if (f === 'r') { const c = document.getElementById('ab' + i); if (c) c.innerHTML = attTag(x.r); } } });
+app.addEventListener('input', ev => { const t = ev.target; if (t.dataset.edu) { const [a, b, c] = t.dataset.edu.split('|'), S = edS(); if (a === 'office') S.office = t.value; else if (a === 'boss') S.boss[b][c] = t.value; else if (a === 'per') S.per[b][c] = t.value; else { S.dates[b] = S.dates[b] || edDate(P.find(p => p.id === b)); S.dates[b][c] = t.value; } edDirty = true; return; } if (t.dataset.ld !== undefined) { ldList()[Number(t.dataset.ld)].id = t.value; draw(); return; } if (t.dataset.flag) flags[t.dataset.flag] = t.value; if (t.dataset.att) { const [i, f, j] = t.dataset.att.split('|'), x = atList()[i]; if (f === 'ids') { const old = x.ids[0]; x.ids[j] = t.value; if (j === '0' && (!x.ids[1] || x.ids[1] === old)) x.ids[1] = t.value; draw(); } else x[f] = t.value; if (f === 'r') { const c = document.getElementById('ab' + i); if (c) c.innerHTML = attTag(x.r); } } });
 app.addEventListener('change', ev => {
   const t = ev.target;
+  if (t.dataset.edufile !== undefined) { const fs = [...(t.files || [])]; t.value = ''; Promise.all(fs.map(f => f.arrayBuffer().then(b => ({ name: f.name, buf: new Uint8Array(b) })))).then(L => { const bad = []; L.forEach(x => { try { const B = xBook(x.buf), k = bookKind(B); if (!k) return bad.push(x.name + ' (알 수 없는 서식)'); ed.files = ed.files.filter(y => y.kind !== k); ed.files.push({ ...x, kind: k }); ed.files.sort((a, b) => ['C', 'A', 'B', 'KC', 'KA', 'KB'].indexOf(a.kind) - ['C', 'A', 'B', 'KC', 'KA', 'KB'].indexOf(b.kind)); } catch (e) { bad.push(x.name); } }); draw(); if (bad.length) toast('읽지 못한 파일: ' + bad.join(', '), true); }); return; }
   if (t.dataset.doc) { const p = person(), docs = t.checked ? [...p.docs, t.dataset.doc] : p.docs.filter(x => x !== t.dataset.doc); if (busy) { t.checked = !t.checked; return; } once(() => call('adminNote', { id: cur, rev: p.rev, docs })); }
   if (t.dataset.info) { const k = t.dataset.info, id = t.dataset.id, p = P.find(x => x.id === id), old = p.info[k] || '', v = t.value.trim(); api('adminInfo', { id, info: { [k]: v, ...(k === 'term' && v === '1' && !p.info.quit ? { quit: cfg.year + '0831' } : {}) } }, token).then(d => { P = clean(d.people); if (k === 'term' && (P.find(x => x.id === id).info.term || '') !== v) { draw(); return toast('Code.gs를 새 버전으로 바꾸고 다시 배포해야 근무 기간을 쓸 수 있습니다.'); } if (['aim', 'term', 'why'].includes(k)) draw(); toast(p.name + ' 선생님 정보를 저장했습니다.'); }, x => { t.value = old; toast(x.message); if (x.code === 'AUTH') { setToken(''); login(); } }); }
   if (t.dataset.h) { const [k, i, f] = t.dataset.h.split('/'), r = hd[k][i]; r[f] = f === 'c' ? (t.value === '' ? '' : Number(t.value)) : t.value; if (f === 't') { const o = cfg.hardPick.find(x => x.t === r.t); Object.assign(r, o ? { id: o.id, s: o.s, c: o.c } : { id: r.t.slice(0, 200), s: r.t.split(/[,(]/)[0].trim().slice(0, 30), c: '' }); } if (f === 'v') { const o = cfg.leadPick.find(x => x.v === r.v); r.id = leadId(r.v); r.c = o ? o.c : ''; } draw(); }
