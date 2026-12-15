@@ -92,3 +92,17 @@ header.brandbar .who button{min-height:38px;background:transparent;border:1px so
 .lgtop{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:22px 16px 20px;border-radius:12px;background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,0) 55%),linear-gradient(180deg,#0e6170,#084550);box-shadow:inset 0 -1px 0 rgba(217,189,132,.45)}.lgtop img{width:72px;filter:drop-shadow(0 3px 3px rgba(0,0,0,.35))}.lgtop .bt em{justify-content:center}.lgtop .bt b{font-size:22px}
 @media (max-width:900px){.shell{display:block}.side{position:static;height:auto}.fgrid{grid-template-columns:1fr}}
 @media (max-width:600px){header.brandbar{padding:10px 14px;gap:10px}header.brandbar>img{width:38px}header.brandbar .bt b{font-size:16px}header.brandbar .bt em,.who .nm>span{display:none}.who .nm{padding:4px}header.brandbar .who button{padding:0 10px;min-height:34px}}
+.side,.side *:not(.bt em){font-family:'Pretendard Variable',Pretendard,'Malgun Gothic',sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+.side .box{background:none;border:0;box-shadow:none;padding:0;gap:2px}
+.side .nav{gap:24px;margin-top:10px}
+.side .grp{display:flex;align-items:center;gap:10px;padding:0 4px 10px;border:0;margin:0;font-size:17px;font-weight:800;color:#fff;letter-spacing:-.02em;line-height:1}
+.side .grp i{display:block;width:auto;height:auto;border-radius:0;background:none;font-style:normal;font-size:17px;font-weight:800;letter-spacing:.02em;color:#f0c46a;font-variant-numeric:tabular-nums}
+.side .grp i::before{content:"0"}
+.side .grp span{display:block;order:3;flex:1;height:1px;margin-left:4px;font-size:0;background:linear-gradient(90deg,rgba(240,196,106,.6),rgba(240,196,106,0))}
+.side .ni{min-height:40px;padding:0 12px;gap:12px;border-radius:8px}
+.side .ni small{display:none}
+.side .ni b{font-size:15px;font-weight:500;letter-spacing:-.01em;color:rgba(255,255,255,.82)}
+.side .ni svg{width:18px;height:18px;stroke-width:1.6;opacity:.6}
+.side .ni[aria-current=page]{background:rgba(255,255,255,.12);box-shadow:none;color:#fff}.side .ni[aria-current=page] b{color:#fff;font-weight:700}.side .ni[aria-current=page] svg{opacity:1;color:#f0c46a}
+.side .cnt{background:#f0c46a;color:#0b3f4a;font-size:11.5px;font-weight:700}
+.side .set b{font-size:14.5px;font-weight:500}.side .foot .v{font-size:12px;opacity:.6}.side .row2 button{font-size:14px;font-weight:500}
