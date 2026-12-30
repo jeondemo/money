@@ -11,14 +11,14 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=1211-18">
+<link rel="stylesheet" href="style.css?v=1211-20">
 </head>
 <body>
 <div id="app"></div>
 <div id="print"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1211-18"></script>
-<script src="xlsx.js?v=1211-18"></script>
+<script src="common.js?v=1211-20"></script>
+<script src="xlsx.js?v=1211-20"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusA') || '', P = [], cfg = DEFAULT_CFG, tab = 'home', filter = '', cur = '', flags = {}, pins = null, logs = null, busy = false, cfgTab = 'base', hd = null;
@@ -33,7 +33,7 @@ function demoPeople() {
   const hard = cfg.hardPick.map(x => 'Y:' + x.id), lead = cfg.leadPick.map(x => 'Y:' + x.id);
   return N.map((name, i) => {
     const kind = i === 31 ? '보건' : i > 31 ? '기간제' : '정규', job = i >= 22 && i < 30 ? '부장' : i % 3 && i !== 31 ? '담임' : '비담임', l = job === '부장' ? lead[i - 22] || 'N' : undefined, h = l === 'Y:교무' ? 12 : R([13, 14, 14, 15, 15, 16, 17]), m = R([0, 1, 1, 2]), c = R([0, 1, 2, 3]);
-    const entry = { job, lead1: l, hard1: job === '부장' ? undefined : (i % 4 === 1 && hard.shift()) || 'N', plus: i % 5 === 0 ? ['교과주임'] : [], club: job === '부장' ? '없음' : R(['1년', '1년', '없음']), auto: R([0, 0, 0, 1, 2]), base: i === 31 ? '사서' : '', h1: h, h2: h, m1: m, m2: m, subj: m ? '과목 예시 1, 과목 예시 2' : '', c1: c, c2: c, open: [], att: job === '담임' ? R([0, 1, 1]) : undefined, res: R([0, 0, 1, 2]), plc: 0, tr: R([1, 2, 3, 4, 4]), aw: 0, memo: '' };
+    const entry = { job, lead1: l, hard1: job === '부장' ? undefined : (i % 4 === 1 && hard.shift()) || 'N', plus: i % 5 === 0 ? ['교과주임'] : [], club: job === '부장' ? '없음' : R(['1년', '1년', '없음']), auto: R([0, 0, 0, 1, 2]), base: i === 31 ? '사서' : '', h1: h, h2: h, m, subj: m ? '과목 예시 1, 과목 예시 2' : '', c1: c, c2: c, open: [], att: job === '담임' ? R([0, 1, 1]) : undefined, res: R([0, 0, 1, 2]), plc: 0, tr: R([1, 2, 3, 4, 4]), aw: 0, memo: '' };
     return { id: 'demo' + i, name, kind, status: '완료', entry, req: null, docs: [], adj: null, rev: '0', at: '', pin: '사용중', info: { birth: '800101', subj: i === 31 ? '보건교사' : R(SUBJ.slice(0, 10)) } };
   });
 }
@@ -69,7 +69,8 @@ function checks() {
   each('교과주임', 7, p => plusHas(p.entry.plus, '교과주임')); each('상조회 회장·총무', 2, p => plusHas(p.entry.plus, '상조회 회장·총무'));
   each('진로교사 시수 기준', 1, p => p.entry.base === '진로'); each('사서·보건교사 시수 기준', 2, p => p.entry.base === '사서');
   L.forEach(p => { const d = rowsFor(p.entry, cfg).filter(r => preDiff(r, p.entry, p.info.pre).bad); if (d.length) out.push(`${p.name}: 올린 자료와 다릅니다 (${d.map(r => r.t + ' ' + showVal(r, p.entry[r.k]) + ', ' + preDiff(r, p.entry, p.info.pre).t).join(' / ')})`); });
-  L.forEach(p => { const m = missing(p.entry, cfg); if (m.length) out.push(`${p.name}: 설정이 바뀌어 다시 골라야 합니다 (${m.map(r => r.t).join(', ')})`); });
+  L.forEach(p => { if (mOld(p.entry)) out.push(`${p.name}: 다교과 지도를 1년 기준으로 다시 확인해 주세요 (예전 입력 1학기 ${(Number(p.entry.m1) || 0) + 1}과목, 2학기 ${(Number(p.entry.m2) || 0) + 1}과목)`); });
+  L.forEach(p => { const m = missing(p.entry, cfg).filter(r => !(r.k === 'm' && mOld(p.entry))); if (m.length) out.push(`${p.name}: 설정이 바뀌어 다시 골라야 합니다 (${m.map(r => r.t).join(', ')})`); });
   L.forEach(p => sc(p).area.forEach((v, i) => { if (v > (i === 3 ? 10 : 30)) out.push(`${p.name}: ${AREA[i]} 점수가 만점을 넘습니다 (${fmt(v)})`); }));
   return out;
 }
@@ -78,7 +79,7 @@ const ICON = {people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 function draw() {
   const wait = writers().filter(p => p.status === '제출').length;
   const it = ([k, t, s, n]) => `<button class="ni" data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${ICON[k]}<span class="tx"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span>${n ? `<span class="cnt">${n}</span>` : ''}</button>`, box = (i, t, s, L) => `<div class="box"><div class="grp"><i>${i}</i>${t}<span>${s}</span></div>${L.map(it).join('')}</div>`;
-  app.innerHTML = `<div class="shell"><aside class="side"><div class="brand"><img src="emblem.png" alt="과천여자고등학교 교표">${BRAND}</div><nav class="nav" aria-label="관리자 메뉴">${box(1, '준비', '시작 전 한 번', [['people', '교사 명단', '명단 · 비밀번호 · 지급 제외'], ['files', '기초 자료 올리기', '시간표 · 동아리 · 연수 결과'], ['jobs', '보직·담임 지정', '부장 · 학급 담임 · 출석률']])}${box(2, '평가', '선생님 작성 기간', [['home', '전체 현황', '작성·제출 진행 상황'], ['review', '제출 확인', '항목별 확인 · 수정 요청', wait]])}${box(3, '마무리', '평가 끝난 뒤', [['result', '등급 결과', '순위 · 등급 · 확인표 인쇄'], ['edu', '교육청 보고', '서식 채우기 · 제출용 엑셀']])}</nav><button class="ni set" data-tab="config" ${tab === 'config' ? 'aria-current="page"' : ''}>${ICON.config}<span class="tx"><b>평가 기준 설정</b></span></button><div class="foot"><span class="v">${esc(String(cfg.year || ''))}학년도분 · 버전 1211-18</span><div class="row2"><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></div></div></aside><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main></div>`;
+  app.innerHTML = `<div class="shell"><aside class="side"><div class="brand"><img src="emblem.png" alt="과천여자고등학교 교표">${BRAND}</div><nav class="nav" aria-label="관리자 메뉴">${box(1, '준비', '시작 전 한 번', [['people', '교사 명단', '명단 · 비밀번호 · 지급 제외'], ['files', '기초 자료 올리기', '시간표 · 동아리 · 연수 결과'], ['jobs', '보직·담임 지정', '부장 · 학급 담임 · 출석률']])}${box(2, '평가', '선생님 작성 기간', [['home', '전체 현황', '작성·제출 진행 상황'], ['review', '제출 확인', '항목별 확인 · 수정 요청', wait]])}${box(3, '마무리', '평가 끝난 뒤', [['result', '등급 결과', '순위 · 등급 · 확인표 인쇄'], ['edu', '교육청 보고', '서식 채우기 · 제출용 엑셀']])}</nav><button class="ni set" data-tab="config" ${tab === 'config' ? 'aria-current="page"' : ''}>${ICON.config}<span class="tx"><b>평가 기준 설정</b></span></button><div class="foot"><span class="v">${esc(String(cfg.year || ''))}학년도분 · 버전 1211-20</span><div class="row2"><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></div></div></aside><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main></div>`;
 }
 const VIEW = {
   home() {
@@ -237,7 +238,7 @@ const ACT2 = {
   ttNo: () => { tt = null; draw(); },
   ttGo: () => { const items = ttRows().filter(x => x.p && !tt.skip.has(x.name)).map(x => ({ id: x.p.id, h: x.h, m: x.m, c: x.c, names: x.names, detail: x.detail })); once(async () => { let d; try { d = await api('adminPreset', { sem: tt.sem, items, src: { file: tt.file, list: tt.list, off: [...tt.off], skip: [...tt.skip], names: ttMine } }, token); } catch (x) { if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 시간표를 넣을 수 있습니다.'); throw x; } const s = tt.sem; tt = null; take(d); toast(`${s}학기 시수를 ${d.done}명에게 넣었습니다.${d.keep ? ` 이미 제출한 ${d.keep}명은 바꾸지 않고 비교만 합니다.` : ''}`); }); },
   pinNew: () => makePins(writers().filter(p => p.pin === '없음').map(p => p.id)),
-  pPins: () => printIt(`<div class="slips">${pins.map(p => `<div class="slip"><p>${esc(p.name)} 선생님</p><p>임시 비밀번호 <b>${esc(p.pw)}</b></p><p>${esc(location.href.replace(/admin\.html.*$/, ''))}</p></div>`).join('')}</div>`),
+  pPins: () => printIt(`<div class="slips">${pins.map(p => `<div class="slip"><p class="sn">${esc(p.name)} 선생님</p><p class="sm">${cfg.year || 2026}학년도 성과상여금 지급을 위한 자료 입력 주소입니다. 아래 링크로 들어가셔서 <u>꼭 기간 내에 입력</u>해 주시기 바랍니다. 기본적인 내용은 세팅되어 있으니 확인해 주시고, 세팅이 안 된 부분은 꼭 입력 부탁드립니다.</p><p class="sd">입력 기간 : 1월 6일(수)까지</p><p class="su">${esc(location.href.replace(/admin\.html.*$/, ''))}</p><p>임시 비밀번호 <b>${esc(p.pw)}</b></p></div>`).join('')}</div>`),
   cfg: () => { const c = JSON.parse(JSON.stringify(cfg)); for (const i of app.querySelectorAll('[data-c]')) { const k = i.dataset.c.split('/'), l = k.pop(), v = Number(i.value); if (i.value === '' || !(v >= 0)) { i.focus(); return toast('숫자를 확인해 주세요.'); } k.reduce((o, x) => o[x], c)[l] = v; } c.accepting = $('#accepting').checked; c.health = $('#health').value; c.note = $('#note').value.trim(); c.help = [...app.querySelectorAll('[data-helptext]')].map(x => x.value.trim()); delete c.autoJobs; delete c.quota; if (c.ratio.reduce((a, b) => a + b, 0) !== 100) return toast('S, A, B 비율의 합이 100이어야 합니다.'); once(async () => { await call('adminConfig', { cfg: c }); toast('설정을 저장했습니다.'); }); },
   pList: () => printIt(['정규', '기간제'].map(k => ({ k, r: rank(P, cfg, k, vote) })).filter(x => x.r.n).map(({ k, r }) => `<div class="sheet"><h1>${cfg.year}학년도분 성과상여금 평가 결과 (${k})</h1><table><thead><tr><th>순위</th><th>이름</th>${AREA.map(a => `<th>${a}</th>`).join('')}<th>총점</th><th>등급</th><th>비고</th></tr></thead><tbody>${r.list.map(x => `<tr><td>${x.rank}</td><td>${esc(x.name)}</td>${x.s.area.map(v => `<td class="n">${fmt(v)}</td>`).join('')}<td class="n">${fmt(x.s.total)}</td><td>${x.grade}</td><td>${x.note}${x.adj ? ' 조정 ' + esc(x.adj.v) + ': ' + esc(x.adj.why) : ''}</td></tr>`).join('')}${r.health.map(x => `<tr><td>–</td><td>${esc(x.name)}</td><td colspan="5">보건교사</td><td>${x.grade}</td><td>격년제</td></tr>`).join('')}${r.low.map(x => `<tr><td>–</td><td>${esc(x.name)}</td><td colspan="5"></td><td>B</td><td>2개월 미만 근무 퇴직, 미지급</td></tr>`).join('')}</tbody></table></div>`).join('')),
   pEach: () => printA4(),
@@ -316,9 +317,9 @@ function a4Pages(ids, mid) {
     const tr = (t, c, v, n) => `<tr class="${n ? '' : 'z'}"><td>${t}</td><td class="c">${esc(c)}</td><td>${v}</td><td class="n">${pt(n)}</td></tr>`;
     const two = (a, b) => S ? `${S}학기 ` + esc(showVal(rows.find(y => y.k === a), e[a])) : [a, b].map(k => esc(showVal(rows.find(y => y.k === k), e[k]))).join(', ');
     const line = r => {
-      if (['h1', 'h2', 'm2', 'c2', 'subj'].includes(r.k)) return '';
+      if (['h1', 'h2', 'c2', 'subj'].includes(r.k)) return '';
       if (r.k === 'base') return e.base === '사서' ? tr('수업시수', '평균 시수 부여', esc(showVal(r, e.base)), x.s.p.h2) : tr('수업시수', `${showVal(r, e.base)} ${f(baseHours(e, g))}시간 기준 ${g.hourBase}점, 1시간당 ±1${capped ? `, 최대 +${g.hourMax}` : ''}`, S ? `${S}학기 ${f(avg)}시간` : `평균 ${f(avg)}시간 (${esc(e.h1)}, ${esc(e.h2)})`, x.s.p.h2);
-      if (r.k === 'm1') return tr('다교과 지도', `${S ? '' : '1년 '}2과목 ${g.multi[1]}, 3과목 ${g.multi[2]}`, two('m1', 'm2') + (e.subj && (e.m1 > 0 || e.m2 > 0) ? `<span class="cl">${esc(e.subj)}</span>` : ''), x.s.p.m1 + x.s.p.m2);
+      if (r.k === 'm') return tr('다교과 지도', `1년 2과목 ${g.multi[1]}, 3과목 이상 ${g.multi[2]}`, (mOld(e) ? '1학기 ' + esc(showVal(r, e.m1)) + ', 2학기 ' + esc(showVal(r, e.m2)) : esc(showVal(r, e.m))) + (e.subj && mNow(e) > 0 ? `<span class="cl">${esc(e.subj)}</span>` : ''), x.s.p.m);
       if (r.k === 'c1') return tr('진로창체', `${S ? '' : '1·2학기 평균 '}1시간당 ${g.chang}`, two('c1', 'c2'), x.s.p.c1 + x.s.p.c2);
       if (r.k === 'tr' && trHours(x.info) !== null) return tr(r.t, `40·60·80·100시간: ${g.tr.slice(1).join('·')}`, `${trHours(x.info)}시간${x.info.tra ? ' (이수증 반영)' : ''}`, x.s.p.tr);
       const h = r.k === 'tr' ? `40·60·80·100시간: ${g.tr.slice(1).join('·')}` : r.h.replace(', 해당하는 것 모두', '').replace(/ \((?![^)]*반만)[^)]*\)/g, '').replace(/(\d)점/g, '$1').replace('95% 미만', '미만');
@@ -346,7 +347,7 @@ function stripPages() {
       { crit: `1개당 ${g.auto}<br>최대 ${g.autoMax}`, name: '자율동아리<br>소인수강좌', subs: [C('개수', 10, x => x.s.p.auto ? parseInt(x.entry.auto) + (isHalf('auto', x.entry.auto) ? '<span style="font-size:5.5pt"><br>한 학기</span>' : '') : ''), pt(9.5, x => f(x.s.p.auto))] }, sub(0)] },
     { t: '학습지도면 (30점)', items: [
       { crit: `기본 ${g.hourBase}점, 평균 ${g.avg}시간 기준<br>1시간마다 ±1점 (최대 +${g.hourMax})`, name: '수업시수', subs: [C('1학기', 9, x => sem(x, 1, x.entry.h1)), C('2학기', 9, x => sem(x, 2, x.entry.h2)), C('평균', 10.5, x => avg(x, 'h1', 'h2')), C('가감', 10.5, x => { const d = R4(x.s.p.h2 - g.hourBase); return (d > 0 ? '+' : '') + d; }), pt(10.5, x => f(x.s.p.h2))] },
-      { crit: `2과목 ${g.multi[1]}<br>3과목 ${g.multi[2]}`, name: '다교과 (과목 수)', subs: [C('1학기', 9, x => sem(x, 1, (x.entry.m1 || 0) + 1)), C('2학기', 9, x => sem(x, 2, (x.entry.m2 || 0) + 1)), pt(7.5, x => f(x.s.p.m1 + x.s.p.m2))] },
+      { crit: `2과목 ${g.multi[1]}<br>3과목 ${g.multi[2]}`, name: '다교과 (과목 수)', subs: [C('1년', 18, x => esc(mOld(x.entry) ? (x.entry.m1 || 0) + 1 + '·' + ((x.entry.m2 || 0) + 1) : Number(x.entry.m || 0) + 1)), pt(7.5, x => f(x.s.p.m))] },
       { crit: `1시간당 ${g.chang}<br>최대 4시간`, name: '진로창체', subs: [C('1학기', 9, x => sem(x, 1, x.entry.c1)), C('2학기', 9, x => sem(x, 2, x.entry.c2)), pt(10, x => f(x.s.p.c1 + x.s.p.c2))] },
       { crit: `관내 ${g.open[0]}, 교내 ${g.open[1]}<br>컨설팅 ${g.open[2]}`, name: '수업공개', subs: [...['관내', '교내', '컨설팅'].map((h, i) => C(h, i === 2 ? 10 : 7.5, x => ox((x.entry.open || []).includes(OPEN[i])))), pt(7.5, x => f(x.s.p.open))] }, sub(1)] },
     { t: '생활지도면 (30점)', items: [
@@ -366,7 +367,7 @@ function stripPages() {
   let out = ''; for (let i = 0; i < list.length; i += 3) out += `<div class="b4">${list.slice(i, i + 3).map(strip).join('')}</div>`;
   return out;
 }
-const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-18', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
+const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-20', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
 let tt = null;
 const TT_OFF = /^(진독|진논|논술|창공|환경)/, ttBase = s => s.split('|')[0], ttName = s => (ttMine[ttBase(s)] || TT_NAME[ttBase(s)] || ttBase(s)) + (s.includes('|') ? '(3학년)' : '');
 const TT_NAME = { 심국: '심화국어', 언매: '언어와 매체', 화작: '화법과 작문', 확통: '확률과 통계', 미적: '미적분', 수탐: '수학과제 탐구', 영독: '영어 독해와 작문', 영미: '영미 문학 읽기', 영문: '영어권 문화', 사문: '사회·문화', 윤사: '윤리와 사상', 현윤: '현대사회와 윤리', 법사: '법과 사회', 세지: '세계지리', 여지: '여행지리', 도시: '도시의 미래 탐구', 세계: '세계사', 동아: '동아시아 역사 기행', 국사: '한국사', 사탐: '사회문제 탐구', 과실: '과학탐구실험', 생과: '생활과 과학', 물질: '물질과 에너지', 역학: '역학과 에너지', 물리: '물리학', 물리Ⅱ: '물리학Ⅱ', 생명: '생명과학', 생명Ⅱ: '생명과학Ⅱ', 지구: '지구과학', 지구Ⅱ: '지구과학Ⅱ', 일어: '일본어', 일회: '일본어 회화', 중회: '중국어 회화' };
@@ -828,7 +829,7 @@ const openWrite = id => {
   if (p.pin === '사용중' && !confirm(p.name + ' 선생님은 직접 로그인해서 쓰고 있습니다. 그래도 대신 작성할까요?')) return;
   if (demo) return toast('가상 자료로 미리 보는 중에는 대신 작성할 수 없습니다.');
   const w = window.open('', '_blank'); if (!w) return toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.');
-  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-18', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
+  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-20', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
 };
 addEventListener('focus', () => { if (wrote && token && !demo && !busy && ['home', 'review'].includes(tab)) once(() => call('adminList')); });
 const makePins = ids => once(async () => { const d = await api('adminPins', { ids }, token); pins = d.pins; take(d.list); scrollTo(0, 0); });
