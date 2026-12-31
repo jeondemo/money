@@ -65,6 +65,10 @@ const span = v => (v || 'N').slice(0, 1), hardId = v => (v || '').slice(2);
 const jobs = e => String(e.job || '').split('>').filter(Boolean), hasJob = (e, x) => jobs(e).includes(x), jobLast = e => jobs(e).slice(-1)[0], mixed = e => jobs(e).length > 1;
 const jobText = e => jobs(e).join('→');
 const isLeadHalf = e => mixed(e) || span(e.lead1) === 'H';
+const avgText = a => {
+  const f = v => String(Math.round(v * 100) / 100), S = [1, 2].filter(s => a['n' + s]).map(s => `<span>${s}학기 <b>${a['n' + s]}명 ${f(a['s' + s])}시간</b></span>`);
+  return `<div class="avgl">${S.join('<i>+</i>')}<i>→</i><span>평균 <b>${a.raw.toFixed(2)}시간</b></span><span class="r">반올림 ${a.avg}시간</span></div>`;
+};
 const baseHours = (e, cfg) => hasJob(e, '부장') && (hardId(e.lead1) === '교무' || e.base === '교무') ? (isLeadHalf(e) ? (cfg.baseLead + cfg.avg) / 2 : cfg.baseLead) : e.base === '진로' ? cfg.baseCareer : cfg.avg;
 const plusName = x => x.replace(/\|h$/, ''), plusHas = (v, x) => (v || []).some(y => plusName(y) === x);
 const isHalf = (k, v) => k === 'job' ? String(v || '').includes('>') : k === 'lead1' ? span(v) === 'H' : k === 'club' ? ['1학기', '2학기', '한학기'].includes(v) : k === 'auto' ? /h$/.test(v) : false;

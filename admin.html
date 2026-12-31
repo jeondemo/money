@@ -11,14 +11,14 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=1211-25">
+<link rel="stylesheet" href="style.css?v=1211-27">
 </head>
 <body>
 <div id="app"></div>
 <div id="print"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1211-25"></script>
-<script src="xlsx.js?v=1211-25"></script>
+<script src="common.js?v=1211-27"></script>
+<script src="xlsx.js?v=1211-27"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusA') || '', P = [], cfg = DEFAULT_CFG, tab = 'home', filter = '', cur = '', flags = {}, pins = null, logs = null, busy = false, cfgTab = 'base', hd = null;
@@ -92,7 +92,7 @@ const ICON = {people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 function draw() {
   const wait = writers().filter(p => p.status === '제출').length;
   const it = ([k, t, s, n]) => `<button class="ni" data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${ICON[k]}<span class="tx"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span>${n ? `<span class="cnt">${n}</span>` : ''}</button>`, box = (i, t, s, L) => `<div class="box"><div class="grp"><i>${i}</i>${t}<span>${s}</span></div>${L.map(it).join('')}</div>`;
-  app.innerHTML = `<div class="shell"><aside class="side"><div class="brand"><img src="emblem.png" alt="과천여자고등학교 교표">${BRAND}</div><nav class="nav" aria-label="관리자 메뉴">${box(1, '준비', '시작 전 한 번', [['people', '교사 명단', '명단 · 비밀번호 · 지급 제외'], ['files', '기초 자료 올리기', '시간표 · 동아리 · 연수 결과'], ['jobs', '보직·담임 지정', '부장 · 학급 담임 · 출석률']])}${box(2, '평가', '선생님 작성 기간', [['home', '전체 현황', '작성·제출 진행 상황'], ['review', '제출 확인', '항목별 확인 · 수정 요청', wait]])}${box(3, '마무리', '평가 끝난 뒤', [['result', '등급 결과', '순위 · 등급 · 확인표 인쇄'], ['edu', '교육청 보고', '서식 채우기 · 제출용 엑셀']])}</nav><button class="ni set" data-tab="config" ${tab === 'config' ? 'aria-current="page"' : ''}>${ICON.config}<span class="tx"><b>평가 기준 설정</b></span></button><div class="foot"><span class="v">${esc(String(cfg.year || ''))}학년도분 · 버전 1211-25</span><div class="row2"><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></div></div></aside><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main></div>`;
+  app.innerHTML = `<div class="shell"><aside class="side"><div class="brand"><img src="emblem.png" alt="과천여자고등학교 교표">${BRAND}</div><nav class="nav" aria-label="관리자 메뉴">${box(1, '준비', '시작 전 한 번', [['people', '교사 명단', '명단 · 비밀번호 · 지급 제외'], ['files', '기초 자료 올리기', '시간표 · 동아리 · 연수 결과'], ['jobs', '보직·담임 지정', '부장 · 학급 담임 · 출석률']])}${box(2, '평가', '선생님 작성 기간', [['home', '전체 현황', '작성·제출 진행 상황'], ['review', '제출 확인', '항목별 확인 · 수정 요청', wait]])}${box(3, '마무리', '평가 끝난 뒤', [['result', '등급 결과', '순위 · 등급 · 확인표 인쇄'], ['edu', '교육청 보고', '서식 채우기 · 제출용 엑셀']])}</nav><button class="ni set" data-tab="config" ${tab === 'config' ? 'aria-current="page"' : ''}>${ICON.config}<span class="tx"><b>평가 기준 설정</b></span></button><div class="foot"><span class="v">${esc(String(cfg.year || ''))}학년도분 · 버전 1211-27</span><div class="row2"><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></div></div></aside><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main></div>`;
 }
 const VIEW = {
   home() {
@@ -178,7 +178,8 @@ const VIEW = {
     const list = (k, n) => n.map((t, i) => [k + '/' + i, t]).filter(x => cfg[k][x[0].split('/')[1]] !== undefined);
     return `<div class="row"><div class="grow"><h1>설정</h1><p class="sub">바꾸면 이미 제출한 평가표도 새 배점으로 다시 계산됩니다.</p></div><button class="main" data-a="cfg">설정 저장</button></div>
     <label class="card pad row"><input type="checkbox" id="accepting" ${cfg.accepting !== false ? 'checked' : ''}> <b>선생님 제출 받기</b> <span class="sub">끄면 새로 제출할 수 없고, 수정 요청을 받은 분만 고칠 수 있습니다.</span></label>
-    ${g('기본', [['year', '근무 연도'], ['avg', '평균 시수'], ['diff', '차등 지급률 (%)'], ['ratio/0', 'S 비율 (%)'], ['ratio/1', 'A 비율 (%)'], ['ratio/2', 'B 비율 (%)']])}
+    ${g('기본', [['year', '근무 연도'], ...(cfg.avgs ? [] : [['avg', '평균 시수']]), ['diff', '차등 지급률 (%)'], ['ratio/0', 'S 비율 (%)'], ['ratio/1', 'A 비율 (%)'], ['ratio/2', 'B 비율 (%)']])}
+    ${cfg.avgs ? `<div class="card pad"><b>평균 시수</b> <span class="sub">올린 시간표로 자동 계산되어 일반교사 기준 시수가 됩니다.</span>${avgText(cfg.avgs)}</div>` : ''}
     <p class="sub">등급 인원은 배분 기준표대로 자동으로 정해집니다. 지금 명단으로는 ${['정규', '기간제'].map(k => { const r = rank(P, cfg, k); return `${k} ${r.n}명: <b>S ${r.q[0]}, A ${r.q[1]}, B ${r.q[2]}</b>`; }).join(' / ')}</p>
     <label class="card pad row"><b>보건교사</b><select id="health"><option value="격년" ${cfg.health !== '점수' ? 'selected' : ''}>격년제로 A·B 고정</option><option value="점수" ${cfg.health === '점수' ? 'selected' : ''}>다른 선생님처럼 점수로 평가</option></select></label>
     <p class="sub">격년제일 때 보건교사는 짝수 연도 근무분이 A, 홀수 연도 근무분이 B입니다. ${cfg.year}년 근무분은 <b>${healthGrade(cfg.year)}</b>입니다. 점수로 평가하면 보건교사도 비밀번호를 받아 평가표를 쓰고, 시수는 평균으로 받습니다.</p>
@@ -400,7 +401,7 @@ function stripPages() {
   let out = ''; for (let i = 0; i < list.length; i += 3) out += `<div class="b4">${list.slice(i, i + 3).map(strip).join('')}</div>`;
   return out;
 }
-const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-25', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
+const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-27', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
 let tt = null;
 const TT_OFF = /^(진독|진논|논술|창공|환경)/, ttBase = s => s.split('|')[0], ttName = s => (ttMine[ttBase(s)] || TT_NAME[ttBase(s)] || ttBase(s)) + (s.includes('|') ? '(3학년)' : '');
 const TT_NAME = { 심국: '심화국어', 언매: '언어와 매체', 화작: '화법과 작문', 확통: '확률과 통계', 미적: '미적분', 수탐: '수학과제 탐구', 영독: '영어 독해와 작문', 영미: '영미 문학 읽기', 영문: '영어권 문화', 사문: '사회·문화', 윤사: '윤리와 사상', 현윤: '현대사회와 윤리', 법사: '법과 사회', 세지: '세계지리', 여지: '여행지리', 도시: '도시의 미래 탐구', 세계: '세계사', 동아: '동아시아 역사 기행', 국사: '한국사', 사탐: '사회문제 탐구', 과실: '과학탐구실험', 생과: '생활과 과학', 물질: '물질과 에너지', 역학: '역학과 에너지', 물리: '물리학', 물리Ⅱ: '물리학Ⅱ', 생명: '생명과학', 생명Ⅱ: '생명과학Ⅱ', 지구: '지구과학', 지구Ⅱ: '지구과학Ⅱ', 일어: '일본어', 일회: '일본어 회화', 중회: '중국어 회화' };
@@ -862,7 +863,7 @@ const openWrite = id => {
   if (p.pin === '사용중' && !confirm(p.name + ' 선생님은 직접 로그인해서 쓰고 있습니다. 그래도 대신 작성할까요?')) return;
   if (demo) return toast('가상 자료로 미리 보는 중에는 대신 작성할 수 없습니다.');
   const w = window.open('', '_blank'); if (!w) return toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.');
-  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-25', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
+  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-27', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
 };
 addEventListener('focus', () => { if (wrote && token && !demo && !busy && ['home', 'review'].includes(tab)) once(() => call('adminList')); });
 const makePins = ids => once(async () => { const d = await api('adminPins', { ids }, token); pins = d.pins; take(d.list); scrollTo(0, 0); });
