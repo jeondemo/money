@@ -7,15 +7,15 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="icon" type="image/png" href="emblem.png">
 <title>성과상여금 평가표</title>
-<link rel="stylesheet" href="style.css?v=1211-22">
+<link rel="stylesheet" href="style.css?v=1211-23">
 </head>
 <body>
 <div id="app"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1211-22"></script>
+<script src="common.js?v=1211-23"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
-let token = sessionStorage.getItem('bonusT') || '', me = null, e = {}, cfg = DEFAULT_CFG, bad = [], timer = 0, saving = Promise.resolve(), saveFail = false, replies = {}, busy = false, infoEdit = false, helpOpen = new Set();
+let token = sessionStorage.getItem('bonusT') || '', me = null, e = {}, cfg = DEFAULT_CFG, bad = [], timer = 0, saving = Promise.resolve(), saveFail = false, replies = {}, busy = false, infoEdit = false, helpOpen = new Set(), askOpen = {};
 let toastT; const toast = (m, red) => { const t = document.getElementById('toast'); t.textContent = m; t.className = red ? 'red' : ''; clearTimeout(toastT); toastT = setTimeout(() => t.textContent = '', 5000); };
 const setToken = t => { token = t; t ? sessionStorage.setItem('bonusT', t) : sessionStorage.removeItem('bonusT'); };
 const fail = x => { toast(x.message); if (x.code === 'AUTH') { setToken(''); login(); } };
@@ -70,6 +70,13 @@ function draw() {
   const helpBtn = i => `<button type="button" class="hbtn" data-f="help:${i}" data-help="${i}" aria-expanded="${helpOpen.has(i)}" aria-controls="help-${i}">상세 설명 <span aria-hidden="true">${helpOpen.has(i) ? '▲' : '▼'}</span></button>`;
   const help = i => helpOpen.has(i) ? `<ul class="help" id="help-${i}">${String((cfg.help || [])[i] || '').split('\n').filter(x => x.trim()).map(x => { const n = x.indexOf(':'); return `<li>${n > 0 ? `<b>${esc(x.slice(0, n))}</b> ${esc(x.slice(n + 1).trim())}` : esc(x)}</li>`; }).join('')}</ul>` : '';
   const ask = k => asks().find(x => x.key === k);
+  const askBox = k => {
+    const A = (me.info.ask || {})[k];
+    if (askOpen[k] !== undefined) return `<div class="ask"><div class="askbox"><label class="h" for="ask-${k}">무엇이 잘못되었나요?</label><textarea id="ask-${k}" maxlength="300" placeholder="예: NEIS에 없는 원격연수 15시간이 빠졌습니다. 이수증을 제출했습니다.">${esc(askOpen[k])}</textarea><div class="row"><button class="go" data-asksend="${k}">수정 요청 보내기</button><button class="x" data-askx="${k}">취소</button>${A ? `<button class="x" data-askdel="${k}">요청 지우기</button>` : ''}<span class="sub small">보내도 제출은 그대로 할 수 있습니다.</span></div></div></div>`;
+    if (A && A.done) return `<div class="ask"><div class="asksent ok"><span class="tg">담당자가 확인함</span><span>${esc(A.t)}</span><button class="ed" data-askedit="${k}">다시 요청</button></div></div>`;
+    if (A) return `<div class="ask"><div class="asksent"><span class="tg">수정 요청함</span><span>${esc(A.t)}</span><button class="ed" data-askedit="${k}">고치기</button></div><p class="askok">이 항목은 담당자가 확인 후 고쳐 드립니다. <b>나머지를 작성해서 그대로 제출하셔도 됩니다.</b></p></div>`;
+    return `<div class="ask"><button class="askbtn" data-askedit="${k}">수정 요청하기</button> <span class="sub small">내용이 다르면 눌러서 알려 주세요. 제출은 그대로 할 수 있습니다.</span></div>`;
+  };
   const trCard = r => {
     const P = me.info.pre, A = me.info.tra, h = trHours(me.info), b = trBand(h), next = [40, 60, 80, 100].find(t => h < t), X = v => Math.min(v, 120) / 120 * 100;
     const tag = A ? '담당자가 고친 시간' : P.trn ? 'NEIS 연수 이수 기록' : 'NEIS 기록 없음', sub = A ? `NEIS 기록 ${P.trh}시간${A.why ? ' · ' + A.why : ''}` : '', per = !A && P.trf ? `<span class="trper">${esc(P.trf)} 기준</span>${P.trn ? `<span class="sub small">연수 ${P.trn}건</span>` : ''}` : '', last = P.trb || (P.trf || '').split('~').pop().trim(), base = '';
@@ -78,21 +85,21 @@ function draw() {
     <div class="trh"><span>올해 받은 직무연수</span><b>${h}시간</b><span class="b">→ ${TR_BAND[b]}</span></div>
     <div class="trscale" role="list" aria-label="직무연수 점수 구간">${['40시간 미만', '40~59시간', '60~79시간', '80~99시간', '100시간 이상'].map((t, i) => `<div role="listitem" class="${i === b ? 'now' : i < b ? 'past' : ''}"${i === b ? ' aria-current="true"' : ''}>${i === b ? '<em>내 구간</em>' : ''}<span>${t}</span><b>${cfg.tr[i]}점</b></div>`).join('')}</div>
     ${next && next - h <= 3 && P.trn ? `<p class="trwarn"><b>${next}시간까지 ${Math.round((next - h) * 10) / 10}시간</b> 남았습니다.</p>` : ''}
-    <p class="trnote">${P.trn || A ? `NEIS에 등재된 직무연수 시간입니다${last ? ` (<b>${esc(last)} 기준</b>)` : ''}.<br>${(P.trl || []).length ? '아래 <b>연수 목록 보기</b>를 클릭하셔서 세부 내용을 확인하시기 바랍니다.<br>' : ''}현재 연수 시간이 맞을 경우 출력물은 제출하지 않으셔도 됩니다.` : `NEIS 기록이 없습니다${last ? ` (<b>${esc(last)} 기준</b>)` : ''}.`}</p></div>${list}</div>${ptBox(r.k)}</div>`;
+    <p class="trnote">${P.trn || A ? `NEIS에 등재된 직무연수 시간입니다${last ? ` (<b>${esc(last)} 기준</b>)` : ''}.<br>${(P.trl || []).length ? '아래 <b>연수 목록 보기</b>를 클릭하셔서 세부 내용을 확인하시기 바랍니다.<br>' : ''}현재 연수 시간이 맞을 경우 출력물은 제출하지 않으셔도 됩니다.` : `NEIS 기록이 없습니다${last ? ` (<b>${esc(last)} 기준</b>)` : ''}.`}</p>${askBox(r.k)}</div>${list}</div>${ptBox(r.k)}</div>`;
   };
   const attCard = r => {
     const A = me.info.pre.att, b = attBand(A.r), L = [[2, '95% 미만'], [1, '95~97.4%'], [0, '97.5% 이상']];
     return `<div class="q" id="q-${r.k}" role="group" aria-label="${r.t}"><div class="t"><b>${r.t}</b><br><span class="sub small">${esc(r.h)}</span></div><div class="o"><div class="trc"><div class="row" style="gap:10px"><span class="trtag">담당자 입력</span><span class="trper">${esc(A.g)}학년 ${esc(A.c)}반</span><span class="sub small">NEIS 출결통계 기준</span></div>
     <div class="trh"><span>우리 반 출석률</span><b>${A.r}%</b><span class="b">→ ${L.find(x => x[0] === b)[1]}</span></div>
     <div class="trscale" style="grid-template-columns:repeat(3,1fr);max-width:420px" role="list" aria-label="학급 출석률 점수 구간">${L.map(([i, t]) => `<div role="listitem" class="${i === b ? 'now' : ''}"${i === b ? ' aria-current="true"' : ''}>${i === b ? '<em>내 구간</em>' : ''}<span>${t}</span><b>${cfg.att[i]}점</b></div>`).join('')}</div>
-    <p class="trnote">담당자가 NEIS 출결통계로 입력한 출석률입니다.<br>출석률이 다르면 담당자에게 말씀해 주십시오.</p></div></div>${ptBox(r.k)}</div>`;
+    <p class="trnote">담당자가 NEIS 출결통계로 입력한 출석률입니다.<br>출석률이 다르면 담당자에게 말씀해 주십시오.</p>${askBox(r.k)}</div></div>${ptBox(r.k)}</div>`;
   };
   const jobCard = r => {
     const J = me.info.pre.job, mix = J.v.includes('>'), cls = J.v === '담임' ? J.c1 || J.c2 : mix ? (J.c1 || J.c2) : '';
     return `<div class="q" id="q-${r.k}" role="group" aria-label="${r.t}"><div class="t"><b>${r.t}</b><br><span class="sub small">${esc(r.h)}</span></div><div class="o"><div class="trc" style="max-width:620px"><div class="row" style="gap:10px"><span class="trtag">담당자 지정</span><span class="trper">${esc(jobText2(J))}</span>${mix ? '' : '<span class="sub small">1년</span>'}</div>
     ${J.v === '부장' && J.l ? `<p style="margin:10px 0 0;font-size:15px">보직: <b>부장</b> · 곤란업무 부장(${esc(leadName((cfg.leadPick.find(x => 'Y:' + x.id === J.l) || {}).v || ''))})도 함께 들어갑니다.</p>` : J.v === '부장' ? '<p style="margin:10px 0 0;font-size:15px">보직: <b>부장</b></p>' : ''}
     ${cls ? `<p style="margin:8px 0 0;font-size:14.5px">${esc(cls)} ${mix ? (J.c1 ? '1학기' : '2학기') + ' 담임 · 담임 점수와 출석률 점수는 반만 계산됩니다.' : '담임'}</p>` : ''}
-    <p class="trnote">담당자가 지정한 보직입니다. 다르면 담당자에게 말씀해 주십시오.</p></div></div>${ptBox(r.k)}</div>`;
+    <p class="trnote">담당자가 지정한 보직입니다. 다르면 담당자에게 말씀해 주십시오.</p>${askBox(r.k)}</div></div>${ptBox(r.k)}</div>`;
   };
   const q = r => {
     if (r.k === 'job' && me.info.pre && me.info.pre.job) return jobCard(r);
@@ -116,7 +123,7 @@ function draw() {
   <aside class="side card pad"><span>내 총점</span><div class="total" data-s="t"></div>${AREA.map((t, i) => `<div class="kv"><span>${t}</span><b data-s="${i}"></b></div>`).join('')}
   ${me.adj ? `<p class="small" style="margin-top:12px">담당자 조정 ${me.adj.v > 0 ? '+' : ''}${esc(me.adj.v)}점: ${esc(me.adj.why)}</p>` : ''}
   <div style="display:grid;gap:10px;margin-top:20px">${st === '제출' ? (me.req && !me.proxy ? '' : '<button data-a="recall">제출 취소하고 고치기</button>') : st === '완료' || (st !== '수정요청' && closed()) ? '' : `<button class="main" data-a="submit">${st === '수정요청' ? '다시 제출하기' : '제출하기'}</button>`}</div>
-  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p><p class="small sub" style="margin-top:6px">버전 1211-22</p></aside></div></main>`;
+  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p><p class="small sub" style="margin-top:6px">버전 1211-23</p></aside></div></main>`;
   sums();
   if (focus) { const f = $(`[data-f="${focus}"]`); if (f) f.focus({ preventScroll: true }); }
 }
@@ -165,6 +172,9 @@ app.addEventListener('input', ev => {
 });
 app.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b || !me || busy) return;
+  if (b.dataset.askedit) { const k = b.dataset.askedit, A = (me.info.ask || {})[k]; askOpen[k] = A && !A.done ? A.t : ''; draw(); const t = document.getElementById('ask-' + k); if (t) t.focus(); return; }
+  if (b.dataset.askx) { delete askOpen[b.dataset.askx]; draw(); return; }
+  if (b.dataset.asksend || b.dataset.askdel) { const k = b.dataset.asksend || b.dataset.askdel, t = b.dataset.askdel ? '' : document.getElementById('ask-' + k).value.trim(); if (b.dataset.asksend && !t) return toast('무엇이 잘못되었는지 적어 주세요.', true); return once(async () => { const d = await api('ask', { k, t }, token); me.info.ask = d.ask; delete askOpen[k]; draw(); toast(t ? '수정 요청을 보냈습니다. 나머지를 작성해서 제출하셔도 됩니다.' : '수정 요청을 지웠습니다.'); }); }
   if (b.dataset.help) { const i = Number(b.dataset.help); helpOpen.has(i) ? helpOpen.delete(i) : helpOpen.add(i); draw(); const x = document.getElementById('help-' + i); if (x) x.classList.add('drop'); return; }
   if (b.dataset.j2) { e.job = optVal('job', e.job) + '>' + b.dataset.j2; edited('job'); draw(); return; }
   if (b.dataset.k || b.dataset.none || b.dataset.span) { const m = skipped(b); if (m.length) return need(m); }
