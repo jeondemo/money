@@ -7,12 +7,12 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="icon" type="image/png" href="emblem.png">
 <title>성과상여금 평가표</title>
-<link rel="stylesheet" href="style.css?v=1211-27">
+<link rel="stylesheet" href="style.css?v=1211-28">
 </head>
 <body>
 <div id="app"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1211-27"></script>
+<script src="common.js?v=1211-28"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusT') || '', me = null, e = {}, cfg = DEFAULT_CFG, bad = [], timer = 0, saving = Promise.resolve(), saveFail = false, replies = {}, busy = false, infoEdit = false, helpOpen = new Set(), askOpen = {};
@@ -143,11 +143,11 @@ function draw() {
   <main>${testBar()}<div class="row"><div class="grow"><h1>${head[0]}</h1><p class="sub" style="margin-top:6px">${head[1]}</p></div><span>생년월일 <b>${esc(me.info.birth || '없음')}</b> · 과목 <b>${esc(me.info.subj || '없음')}</b></span>${['제출', '완료'].includes(st) ? '' : '<button data-a="info">고치기</button>'}</div>
   ${e.one ? `<p class="ok"><b>${e.one}학기만 근무한 평가표입니다.</b> ${e.one}학기 자료만 입력하면 나누지 않고 그대로 1년 자료로 계산합니다.</p>` : ''}${hidden.map(a => `<p class="msg"><b>담당자:</b> ${esc(a.msg)}</p>`).join('')}
   <div class="two"><div class="big">${rows.some(r => ask(r.k)) ? `<section class="card sec"><h2>고칠 항목</h2>${rows.filter(r => ask(r.k)).map(q).join('')}</section>` : ''}${AREA.map((t, i) => `<section class="card sec"><h2><span>${t} <span class="sub small">${i === 3 ? 10 : 30}점</span>${helpBtn(i)}</span><span class="sum"><span class="small">합계</span> <span data-s="${i}"></span></span></h2>${help(i)}${autoRows(i) + rows.filter(r => r.a === i && !ask(r.k)).map(q).join('') || `<p class="pad sub" style="border-top:1px solid #e1e8ea">${e.job ? (rows.some(r => r.a === i) ? '위의 고칠 항목에 있습니다.' : '입력할 내용이 없습니다.') : '보직을 먼저 골라 주세요.'}</p>`}</section>`).join('')}
-  <label class="card pad"><b>담당자에게 남길 말</b> <span class="sub small">(선택)</span><textarea rows="2" maxlength="1000" data-f="memo" style="margin-top:8px" ${can('memo') ? '' : 'disabled'}>${esc(e.memo)}</textarea></label></div>
-  <aside class="side card pad"><span>내 총점</span><div class="total" data-s="t"></div>${AREA.map((t, i) => `<div class="kv"><span>${t}</span><b data-s="${i}"></b></div>`).join('')}
+  <label class="card pad"><b>담당자에게 남길 말</b> <span class="sub small">(선택)</span><textarea rows="2" maxlength="1000" data-f="memo" style="margin-top:8px" ${can('memo') ? '' : 'disabled'}>${esc(e.memo)}</textarea></label><div data-go="end"></div></div>
+  <aside class="side my card pad"><span>내 총점</span><div class="total" data-s="t"></div>${AREA.map((t, i) => `<div class="kv"><span>${t}</span><b data-s="${i}"></b></div>`).join('')}
   ${me.adj ? `<p class="small" style="margin-top:12px">담당자 조정 ${me.adj.v > 0 ? '+' : ''}${esc(me.adj.v)}점: ${esc(me.adj.why)}</p>` : ''}
-  <div style="display:grid;gap:10px;margin-top:20px">${st === '제출' ? (me.req && !me.proxy ? '' : '<button data-a="recall">제출 취소하고 고치기</button>') : st === '완료' || (st !== '수정요청' && closed()) ? '' : `<button class="main" data-a="submit">${st === '수정요청' ? '다시 제출하기' : '제출하기'}</button>`}</div>
-  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p><p class="small sub" style="margin-top:6px">버전 1211-27</p></aside></div></main>`;
+  <div style="display:grid;gap:10px;margin-top:10px">${st === '제출' ? (me.req && !me.proxy ? '' : '<button data-a="recall">제출 취소하고 고치기</button>') : st === '완료' || (st !== '수정요청' && closed()) ? '' : '<div data-go="side"></div>'}</div>
+  <div class="hint1"><p id="saved">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p>증빙은 <b>자료 올리기</b>로 올려 주세요.</p><p>버전 1211-28</p></div></aside></div></main>`;
   sums();
   if (focus) { const f = $(`[data-f="${focus}"]`); if (f) f.focus({ preventScroll: true }); }
 }
@@ -159,7 +159,14 @@ function sums() {
     x.className = 'p' + (v ? ' on' : ''); x.textContent = (v > 0 && !base.includes(k) ? '+' : '') + f(v);
     if (k === 'h2' && v) x.insertAdjacentHTML('beforeend', `<small>기본 ${cfg.hourBase} ${d < 0 ? '−' : '+'} ${Math.abs(d)}</small>`);
   });
-  app.querySelectorAll('[data-s]').forEach(x => x.textContent = x.dataset.s === 't' ? fmt(s.total) : fmt(s.area[x.dataset.s])); }
+  app.querySelectorAll('[data-s]').forEach(x => x.textContent = x.dataset.s === 't' ? fmt(s.total) : fmt(s.area[x.dataset.s])); goBar(); }
+const GO = t => `<button class="go1" data-a="submit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>${t}</button>`;
+function goBar() {
+  const st = me.status; if (['제출', '완료'].includes(st) || (st !== '수정요청' && closed())) return;
+  const n = missing(e, cfg).length, t = st === '수정요청' ? '다시 제출하기' : '제출하기', left = '<button class="left1" data-a="left">남은 항목으로 가기</button>';
+  const H = { side: n ? `<div class="st1 no"><em>남은 항목 ${n}개</em></div>${left}` : `<div class="st1 dn"><em>작성 완료</em>제출해 주세요</div>${GO(t)}`, end: n ? `<div class="endbar no"><div class="g"><b>아직 ${n}개 항목이 남았습니다.</b><p>모두 고르면 여기에 제출하기 버튼이 나옵니다.</p></div>${left}</div>` : `<div class="endbar"><div class="g"><b>모두 작성하셨습니다.</b><p>${t}를 눌러야 담당자에게 전달됩니다.</p></div>${GO(t)}</div>` };
+  app.querySelectorAll('[data-go]').forEach(x => { const h = H[x.dataset.go]; if (x.h !== h) { x.h = h; x.innerHTML = h; } });
+}
 function need(rows) {
   bad = rows.map(r => r.k); draw(); const x = document.getElementById('q-' + bad[0]); x.scrollIntoView({ block: 'center' }); (x.querySelector('.opt,input') || x).focus({ preventScroll: true });
   toast('선택하지 않은 항목이 ' + rows.length + '개 있습니다: ' + rows.slice(0, 3).map(r => r.t).join(', ') + (rows.length > 3 ? ' 외 ' + (rows.length - 3) + '개' : ''), true);
@@ -218,6 +225,7 @@ app.addEventListener('click', ev => {
   if (a === 'infoNo') { infoEdit = false; draw(); }
   if (a === 'recall') once(async () => take(await api('recall', {}, token)));
   if (a === 'back') return flush().then(() => { if (saveFail) return toast('저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.', true); setToken(''); window.close(); });
+  if (a === 'left') { const m = missing(e, cfg); if (m.length) return need(m); }
   if (a === 'submit') {
     const m = missing(e, cfg); if (m.length) return need(m);
     if (me.proxy && (!me.info.birth || !me.info.subj)) return once(async () => { await flush(); if (saveFail) return toast('작성한 내용을 먼저 저장해야 합니다. 잠시 뒤 다시 눌러 주세요.'); infoEdit = true; draw(); scrollTo(0, 0); toast('제출하려면 생년월일과 과목이 필요합니다. 저장한 뒤 다시 제출해 주세요.'); });
