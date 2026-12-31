@@ -7,15 +7,34 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="icon" type="image/png" href="emblem.png">
 <title>성과상여금 평가표</title>
-<link rel="stylesheet" href="style.css?v=1211-23">
+<link rel="stylesheet" href="style.css?v=1211-24">
 </head>
 <body>
 <div id="app"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1211-23"></script>
+<script src="common.js?v=1211-24"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusT') || '', me = null, e = {}, cfg = DEFAULT_CFG, bad = [], timer = 0, saving = Promise.resolve(), saveFail = false, replies = {}, busy = false, infoEdit = false, helpOpen = new Set(), askOpen = {};
+const UPT = { res: '참여 공문이나 보고서 등 근거 자료를 올려 주십시오.', plc: '참여한 학습공동체의 관련 공문을 올려 주십시오.', aw: '상장 사본을 올려 주십시오.', plus: '공모사업을 진행했던 공문을 올려 주십시오.', tr: 'NEIS 연수 이수 내역 출력물이나 이수증을 올려 주십시오.' };
+const kb = n => n >= 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB';
+const b64 = blob => new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(',')[1] || ''); f.onerror = () => no(new Error('파일을 읽지 못했습니다.')); f.readAsDataURL(blob); });
+const shrink = async f => { const im = await createImageBitmap(f), s = Math.min(1, 2000 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('사진 변환 실패')), 'image/jpeg', 0.85)); };
+const upFiles = (k, F) => once(async () => {
+  let n = 0;
+  for (const f of F) {
+    const pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name); let blob = f, name = f.name || '자료', type = pdf ? 'application/pdf' : f.type;
+    if (!pdf) {
+      if (!/^image\//.test(f.type) && !/\.(jpe?g|png|heic|heif|webp)$/i.test(f.name)) { toast(name + ': PDF나 사진만 올릴 수 있습니다.', true); continue; }
+      try { blob = await shrink(f); type = 'image/jpeg'; name = name.replace(/\.[^.]+$/, '') + '.jpg'; }
+      catch (x) { if (!/^image\/(jpeg|png)$/.test(f.type)) { toast(name + ': 이 사진 형식은 올릴 수 없습니다. jpg나 png로 올려 주세요.', true); continue; } }
+    }
+    if (blob.size > 10 * 1048576) { toast(name + ': 10MB가 넘습니다. 줄여서 올려 주세요.', true); continue; }
+    toast(`올리는 중입니다… (${n + 1}/${F.length}) ${name}`);
+    const d = await api('upload', { k, name, type, data: await b64(blob) }, token); me.info.up = d.up; n++; draw();
+  }
+  if (n) toast(`자료 ${n}개를 올렸습니다.`);
+});
 let toastT; const toast = (m, red) => { const t = document.getElementById('toast'); t.textContent = m; t.className = red ? 'red' : ''; clearTimeout(toastT); toastT = setTimeout(() => t.textContent = '', 5000); };
 const setToken = t => { token = t; t ? sessionStorage.setItem('bonusT', t) : sessionStorage.removeItem('bonusT'); };
 const fail = x => { toast(x.message); if (x.code === 'AUTH') { setToken(''); login(); } };
@@ -70,12 +89,17 @@ function draw() {
   const helpBtn = i => `<button type="button" class="hbtn" data-f="help:${i}" data-help="${i}" aria-expanded="${helpOpen.has(i)}" aria-controls="help-${i}">상세 설명 <span aria-hidden="true">${helpOpen.has(i) ? '▲' : '▼'}</span></button>`;
   const help = i => helpOpen.has(i) ? `<ul class="help" id="help-${i}">${String((cfg.help || [])[i] || '').split('\n').filter(x => x.trim()).map(x => { const n = x.indexOf(':'); return `<li>${n > 0 ? `<b>${esc(x.slice(0, n))}</b> ${esc(x.slice(n + 1).trim())}` : esc(x)}</li>`; }).join('')}</ul>` : '';
   const ask = k => asks().find(x => x.key === k);
+  const upBox = k => {
+    const L = (me.info.up || {})[k] || [], t = UPT[k];
+    return `<div class="up${L.length ? ' done' : ''}"><div class="uh"><span class="tg">${L.length ? '자료 ' + L.length + '개 올림' : '자료 필요'}</span><span class="t">${L.length ? t.replace(/[을를] 올려 주십시오\.$/, '') : t + (k === 'tr' ? '' : ' 올리지 않으면 없음으로 처리됩니다.')}</span></div>${L.length ? `<ul>${L.map(f => `<li><span class="ic${f.m === 'application/pdf' ? '' : ' img'}">${f.m === 'application/pdf' ? 'PDF' : '사진'}</span><span class="nm">${esc(f.n)}</span><span class="sz">${kb(f.s)} · ${esc(String(f.at).slice(5, 16))}</span><button class="del" data-updel="${k}|${f.id}">지우기</button></li>`).join('')}</ul>` : ''}<div class="ub"><button data-up="${k}">＋ 자료 ${L.length ? '더 ' : ''}올리기</button><span>PDF·사진(jpg, png) · 한 파일 10MB까지 · 휴대폰으로 찍어서 올려도 됩니다</span></div></div>`;
+  };
   const askBox = k => {
+    const tu = k === 'tr' && ((me.info.ask && me.info.ask.tr && !me.info.ask.tr.done) || ((me.info.up || {}).tr || []).length) ? upBox('tr') : '';
     const A = (me.info.ask || {})[k];
     if (askOpen[k] !== undefined) return `<div class="ask"><div class="askbox"><label class="h" for="ask-${k}">무엇이 잘못되었나요?</label><textarea id="ask-${k}" maxlength="300" placeholder="예: NEIS에 없는 원격연수 15시간이 빠졌습니다. 이수증을 제출했습니다.">${esc(askOpen[k])}</textarea><div class="row"><button class="go" data-asksend="${k}">수정 요청 보내기</button><button class="x" data-askx="${k}">취소</button>${A ? `<button class="x" data-askdel="${k}">요청 지우기</button>` : ''}<span class="sub small">보내도 제출은 그대로 할 수 있습니다.</span></div></div></div>`;
-    if (A && A.done) return `<div class="ask"><div class="asksent ok"><span class="tg">담당자가 확인함</span><span>${esc(A.t)}</span><button class="ed" data-askedit="${k}">다시 요청</button></div></div>`;
-    if (A) return `<div class="ask"><div class="asksent"><span class="tg">수정 요청함</span><span>${esc(A.t)}</span><button class="ed" data-askedit="${k}">고치기</button></div><p class="askok">이 항목은 담당자가 확인 후 고쳐 드립니다. <b>나머지를 작성해서 그대로 제출하셔도 됩니다.</b></p></div>`;
-    return `<div class="ask"><button class="askbtn" data-askedit="${k}">수정 요청하기</button> <span class="sub small">내용이 다르면 눌러서 알려 주세요. 제출은 그대로 할 수 있습니다.</span></div>`;
+    if (A && A.done) return `<div class="ask"><div class="asksent ok"><span class="tg">담당자가 확인함</span><span>${esc(A.t)}</span><button class="ed" data-askedit="${k}">다시 요청</button></div>${tu}</div>`;
+    if (A) return `<div class="ask"><div class="asksent"><span class="tg">수정 요청함</span><span>${esc(A.t)}</span><button class="ed" data-askedit="${k}">고치기</button></div><p class="askok">이 항목은 담당자가 확인 후 고쳐 드립니다. <b>나머지를 작성해서 그대로 제출하셔도 됩니다.</b></p>${tu}</div>`;
+    return `<div class="ask"><button class="askbtn" data-askedit="${k}">수정 요청하기</button> <span class="sub small">내용이 다르면 눌러서 알려 주세요. 제출은 그대로 할 수 있습니다.</span>${tu}</div>`;
   };
   const trCard = r => {
     const P = me.info.pre, A = me.info.tra, h = trHours(me.info), b = trBand(h), next = [40, 60, 80, 100].find(t => h < t), X = v => Math.min(v, 120) / 120 * 100;
@@ -112,7 +136,7 @@ function draw() {
       : r.type === 'hard' ? r.o.map((o, i) => `<button type="button" class="opt" data-f="${r.k}:${i}" data-k="${r.k}" data-i="${i}" aria-pressed="${o[0] ? hardId(v) === o[0] : v === 'N'}" ${on ? '' : 'disabled'}>${esc(o[1])}</button>`).join('') + (hardId(v) && !e.one ? `<div class="row" style="width:100%;gap:8px;min-height:44px"><label class="row" style="gap:8px"><input type="checkbox" data-half="${r.k}" data-f="half" ${span(v) === 'Y' ? '' : 'checked'} ${on ? '' : 'disabled'}>한 학기만 맡았습니다</label>${span(v) === 'Y' ? '' : [1, 2].map(n => `<button type="button" class="opt" data-f="span:${n}" data-span="${n}" data-sk="${r.k}" aria-pressed="${span(v) === String(n)}" ${on ? '' : 'disabled'}>${n}학기</button>`).join('')}</div>` : '')
       : (r.type === 'many' ? `<button type="button" class="opt" data-f="${r.k}:none" data-none="${r.k}" aria-pressed="${!!v && !v.length}" ${on ? '' : 'disabled'}>해당 없음</button>` : '') + r.o.map((o, i) => `<button type="button" class="opt" data-f="${r.k}:${i}" data-k="${r.k}" data-i="${i}" aria-pressed="${r.type === 'many' ? plusHas(v, o[0]) : optVal(r.k, v) === o[0]}" ${on ? '' : 'disabled'}>${esc(o[1])}</button>`).join('');
     return `<div class="q ${a ? 'ask' : bad.includes(r.k) ? 'bad' : ''}" id="q-${r.k}" role="group" aria-label="${r.t}"><div class="t"><b>${r.t}</b><br><span class="sub small">${esc(r.h)}${r.doc ? (r.h ? '<br>' : '') + '증빙: ' + r.doc : ''}</span></div>
-    <div class="o">${r.imp ? `<div class="impnote" role="note"><b>중요</b><span>${r.imp}</span></div>` : ''}${!a && bad.includes(r.k) ? `<p class="need">${r.type === 'num' || r.type === 'text' ? '입력해 주세요' : (r.type === 'hard' && hardId(v)) ? '1학기인지 2학기인지 골라 주세요' : r.k === 'job' && v ? '2학기 보직을 골라 주세요' : '아직 선택하지 않았습니다'}</p>` : ''}${a ? `<p class="msg" style="width:100%"><b>담당자:</b> ${esc(a.msg)}<br><span class="small">제출한 값: ${esc(showVal(r, me.entry[r.k]))}</span></p>` : ''}${ctl}${r.k === 'plus' && plusHas(e.plus, '공모사업 유치') ? '<span class="docwarn" role="note">공모사업을 진행했던 공문을 담당자에게 제출해 주십시오.</span>' : ''}${r.k === 'res' && e.res > 0 ? '<span class="docwarn" role="note">참여 공문이나 보고서 등 근거 자료를 담당자에게 제출해 주십시오. 기간 내 미제출시 없음으로 처리됩니다.</span>' : ''}${(x => x ? `<span class="${/^(club|h[12]|m)$/.test(r.k) ? 'b' : 'small sub'}" style="align-self:center;margin-left:8px${/^h/.test(r.k) ? ';flex:1;min-width:0;word-break:keep-all' : ''}">${esc(x)}</span>` : '')(r.k === 'club' ? (me.info.pre && me.info.pre.club ? '담당동아리 : ' + me.info.pre.club : '') : /^h/.test(r.k) && me.info.pre && me.info.pre['d' + r.k[1]] ? r.k[1] + '학기 : ' + me.info.pre['d' + r.k[1]] : preDiff(r, e, me.info.pre).t)}${half(r, on)}${r.note ? `<p class="sub small" style="width:100%">${r.note.map(esc).join('<br>')}</p>` : ''}${a ? `<input type="text" maxlength="500" style="width:100%" data-reply="${r.k}" aria-label="담당자에게 답하기" placeholder="제출한 값이 맞다면 이유를 적어 주세요 (고쳤으면 비워도 됩니다)" value="${esc(replies[r.k])}">` : ''}</div>${ptBox(r.k)}</div>`;
+    <div class="o">${r.imp ? `<div class="impnote" role="note"><b>중요</b><span>${r.imp}</span></div>` : ''}${!a && bad.includes(r.k) ? `<p class="need">${r.type === 'num' || r.type === 'text' ? '입력해 주세요' : (r.type === 'hard' && hardId(v)) ? '1학기인지 2학기인지 골라 주세요' : r.k === 'job' && v ? '2학기 보직을 골라 주세요' : '아직 선택하지 않았습니다'}</p>` : ''}${a ? `<p class="msg" style="width:100%"><b>담당자:</b> ${esc(a.msg)}<br><span class="small">제출한 값: ${esc(showVal(r, me.entry[r.k]))}</span></p>` : ''}${ctl}${(r.k === 'plus' && plusHas(e.plus, '공모사업 유치')) || (['res', 'plc', 'aw', 'tr'].includes(r.k) && e[r.k] > 0) ? upBox(r.k) : ''}${(x => x ? `<span class="${/^(club|h[12]|m)$/.test(r.k) ? 'b' : 'small sub'}" style="align-self:center;margin-left:8px${/^h/.test(r.k) ? ';flex:1;min-width:0;word-break:keep-all' : ''}">${esc(x)}</span>` : '')(r.k === 'club' ? (me.info.pre && me.info.pre.club ? '담당동아리 : ' + me.info.pre.club : '') : /^h/.test(r.k) && me.info.pre && me.info.pre['d' + r.k[1]] ? r.k[1] + '학기 : ' + me.info.pre['d' + r.k[1]] : preDiff(r, e, me.info.pre).t)}${half(r, on)}${r.note ? `<p class="sub small" style="width:100%">${r.note.map(esc).join('<br>')}</p>` : ''}${a ? `<input type="text" maxlength="500" style="width:100%" data-reply="${r.k}" aria-label="담당자에게 답하기" placeholder="제출한 값이 맞다면 이유를 적어 주세요 (고쳤으면 비워도 됩니다)" value="${esc(replies[r.k])}">` : ''}</div>${ptBox(r.k)}</div>`;
   };
   const hidden = asks().filter(a => !rows.some(r => r.k === a.key));
   app.innerHTML = `<header class="brandbar"><img src="emblem.png" alt="과천여자고등학교 교표"><div class="bt"><small>과천여자고등학교</small><b>성과상여금 <span>지급</span></b><em>Performance Bonus Program</em></div><div class="who"><span class="nm"><i>${esc(me.name[0] || '')}</i><span>${esc(me.name)} 선생님</span></span><button data-a="out">나가기</button></div></header>
@@ -123,7 +147,7 @@ function draw() {
   <aside class="side card pad"><span>내 총점</span><div class="total" data-s="t"></div>${AREA.map((t, i) => `<div class="kv"><span>${t}</span><b data-s="${i}"></b></div>`).join('')}
   ${me.adj ? `<p class="small" style="margin-top:12px">담당자 조정 ${me.adj.v > 0 ? '+' : ''}${esc(me.adj.v)}점: ${esc(me.adj.why)}</p>` : ''}
   <div style="display:grid;gap:10px;margin-top:20px">${st === '제출' ? (me.req && !me.proxy ? '' : '<button data-a="recall">제출 취소하고 고치기</button>') : st === '완료' || (st !== '수정요청' && closed()) ? '' : `<button class="main" data-a="submit">${st === '수정요청' ? '다시 제출하기' : '제출하기'}</button>`}</div>
-  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p><p class="small sub" style="margin-top:6px">버전 1211-23</p></aside></div></main>`;
+  <p class="small sub" id="saved" style="margin-top:10px">${['미제출', '작성중'].includes(st) ? '작성한 내용은 자동으로 저장됩니다.' : ''}</p><p class="small sub" style="margin-top:6px">증빙 서류는 종이로 내 주세요.</p><p class="small sub" style="margin-top:6px">버전 1211-24</p></aside></div></main>`;
   sums();
   if (focus) { const f = $(`[data-f="${focus}"]`); if (f) f.focus({ preventScroll: true }); }
 }
@@ -172,6 +196,8 @@ app.addEventListener('input', ev => {
 });
 app.addEventListener('click', ev => {
   const b = ev.target.closest('button'); if (!b || !me || busy) return;
+  if (b.dataset.up) { const k = b.dataset.up, inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/pdf,image/*'; inp.multiple = true; inp.onchange = () => upFiles(k, [...inp.files]); inp.click(); return; }
+  if (b.dataset.updel) { const [k, id] = b.dataset.updel.split('|'); if (!confirm('이 자료를 지울까요?')) return; return once(async () => { const d = await api('unupload', { k, id }, token); me.info.up = d.up; draw(); toast('자료를 지웠습니다.'); }); }
   if (b.dataset.askedit) { const k = b.dataset.askedit, A = (me.info.ask || {})[k]; askOpen[k] = A && !A.done ? A.t : ''; draw(); const t = document.getElementById('ask-' + k); if (t) t.focus(); return; }
   if (b.dataset.askx) { delete askOpen[b.dataset.askx]; draw(); return; }
   if (b.dataset.asksend || b.dataset.askdel) { const k = b.dataset.asksend || b.dataset.askdel, t = b.dataset.askdel ? '' : document.getElementById('ask-' + k).value.trim(); if (b.dataset.asksend && !t) return toast('무엇이 잘못되었는지 적어 주세요.', true); return once(async () => { const d = await api('ask', { k, t }, token); me.info.ask = d.ask; delete askOpen[k]; draw(); toast(t ? '수정 요청을 보냈습니다. 나머지를 작성해서 제출하셔도 됩니다.' : '수정 요청을 지웠습니다.'); }); }
