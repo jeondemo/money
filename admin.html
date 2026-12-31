@@ -11,14 +11,14 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=1211-24">
+<link rel="stylesheet" href="style.css?v=1211-25">
 </head>
 <body>
 <div id="app"></div>
 <div id="print"></div>
 <div id="toast" role="status"></div>
-<script src="common.js?v=1211-24"></script>
-<script src="xlsx.js?v=1211-24"></script>
+<script src="common.js?v=1211-25"></script>
+<script src="xlsx.js?v=1211-25"></script>
 <script>
 const app = document.getElementById('app'), $ = s => app.querySelector(s);
 let token = sessionStorage.getItem('bonusA') || '', P = [], cfg = DEFAULT_CFG, tab = 'home', filter = '', cur = '', flags = {}, pins = null, logs = null, busy = false, cfgTab = 'base', hd = null;
@@ -52,6 +52,7 @@ const needDocs = p => rowsFor(p.entry, cfg).filter(r => r.doc && !trFree(p, r));
 const noDocs = p => needDocs(p).filter(r => !ups(p, r.k).length);
 let vw = null;
 const vwBox = p => vw && vw.pid === p.id ? `<div class="viewer" id="viewer"><div class="vh"><b>${esc(vw.n)}</b><span class="sub small">${kb(vw.s)}</span><button data-a="vwOpen">새 창에서 보기</button><button data-a="vwDown">내려받기</button><button data-a="vwClose">닫기</button></div>${vw.m === 'application/pdf' ? `<iframe src="${vw.url}" title="${esc(vw.n)}"></iframe>` : `<div class="pg"><img src="${vw.url}" alt="${esc(vw.n)}"></div>`}</div>` : '';
+const mFixL = () => P.filter(p => ['제출', '완료'].includes(p.status) && p.info && p.info.pre).map(p => [p, mFix(p.entry, p.info.pre)]).filter(x => x[1] !== null);
 const askPanel = p => (L => L.length ? `<div class="askadm"><h2>선생님 수정 요청 <em>${L.length}건</em></h2><div class="scroll"><table><tbody>${L.map(([, k, a]) => `<tr><td>${ASKN[k]}</td><td class="askt">${esc(a.t)}</td><td class="sub small">${esc(a.at.slice(5, 16))}</td><td class="n" style="white-space:nowrap">${k === 'tr' ? '아래 "직무연수 시간 고치기"에서 고친 뒤 ' : '보직·담임 지정에서 고친 뒤 '}<button class="main" data-askdone="${p.id}|${k}">처리 완료</button></td></tr>`).join('')}</tbody></table></div></div>` : '')(asks(p));
 const take = d => { if (d.files) files = d.files; P = clean(d.people); cfg = mergeCfg(d.cfg); draw(); };
 const call = (a, d) => api(a, d, token).then(take);
@@ -91,7 +92,7 @@ const ICON = {people: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 function draw() {
   const wait = writers().filter(p => p.status === '제출').length;
   const it = ([k, t, s, n]) => `<button class="ni" data-tab="${k}" ${tab === k ? 'aria-current="page"' : ''}>${ICON[k]}<span class="tx"><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span>${n ? `<span class="cnt">${n}</span>` : ''}</button>`, box = (i, t, s, L) => `<div class="box"><div class="grp"><i>${i}</i>${t}<span>${s}</span></div>${L.map(it).join('')}</div>`;
-  app.innerHTML = `<div class="shell"><aside class="side"><div class="brand"><img src="emblem.png" alt="과천여자고등학교 교표">${BRAND}</div><nav class="nav" aria-label="관리자 메뉴">${box(1, '준비', '시작 전 한 번', [['people', '교사 명단', '명단 · 비밀번호 · 지급 제외'], ['files', '기초 자료 올리기', '시간표 · 동아리 · 연수 결과'], ['jobs', '보직·담임 지정', '부장 · 학급 담임 · 출석률']])}${box(2, '평가', '선생님 작성 기간', [['home', '전체 현황', '작성·제출 진행 상황'], ['review', '제출 확인', '항목별 확인 · 수정 요청', wait]])}${box(3, '마무리', '평가 끝난 뒤', [['result', '등급 결과', '순위 · 등급 · 확인표 인쇄'], ['edu', '교육청 보고', '서식 채우기 · 제출용 엑셀']])}</nav><button class="ni set" data-tab="config" ${tab === 'config' ? 'aria-current="page"' : ''}>${ICON.config}<span class="tx"><b>평가 기준 설정</b></span></button><div class="foot"><span class="v">${esc(String(cfg.year || ''))}학년도분 · 버전 1211-24</span><div class="row2"><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></div></div></aside><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main></div>`;
+  app.innerHTML = `<div class="shell"><aside class="side"><div class="brand"><img src="emblem.png" alt="과천여자고등학교 교표">${BRAND}</div><nav class="nav" aria-label="관리자 메뉴">${box(1, '준비', '시작 전 한 번', [['people', '교사 명단', '명단 · 비밀번호 · 지급 제외'], ['files', '기초 자료 올리기', '시간표 · 동아리 · 연수 결과'], ['jobs', '보직·담임 지정', '부장 · 학급 담임 · 출석률']])}${box(2, '평가', '선생님 작성 기간', [['home', '전체 현황', '작성·제출 진행 상황'], ['review', '제출 확인', '항목별 확인 · 수정 요청', wait]])}${box(3, '마무리', '평가 끝난 뒤', [['result', '등급 결과', '순위 · 등급 · 확인표 인쇄'], ['edu', '교육청 보고', '서식 채우기 · 제출용 엑셀']])}</nav><button class="ni set" data-tab="config" ${tab === 'config' ? 'aria-current="page"' : ''}>${ICON.config}<span class="tx"><b>평가 기준 설정</b></span></button><div class="foot"><span class="v">${esc(String(cfg.year || ''))}학년도분 · 버전 1211-25</span><div class="row2"><button data-a="refresh">새로고침</button><button data-a="out">나가기</button></div></div></aside><main>${demo ? '<div class="msg row"><b class="grow">가상 자료로 미리 보는 중입니다. 저장되지 않습니다.</b><button class="warn" data-a="demoEnd">미리 보기 끝내기</button></div>' : ''}${VIEW[tab]()}</main></div>`;
 }
 const VIEW = {
   home() {
@@ -101,6 +102,7 @@ const VIEW = {
     return `<div class="row"><div class="grow"><h1>${W.length}명 중 ${done}명 확인 완료</h1><p class="sub">확인 대기 ${w}명, 수정 요청 ${r}명, 미제출 ${no}명${cfg.due ? ' · 이의 신청 마감 ' + esc(cfg.due) : ''}</p></div><button data-a="test">테스트로 입력해 보기</button><button class="main" data-a="pMid" ${done ? '' : 'disabled'}>중간 확인표 인쇄 (${done}명)</button><button data-a="copyNo">미제출자 명단 복사</button><button data-a="copyReq">수정 요청자 명단 복사</button></div>
     <div class="bar" role="img" aria-label="확인 완료 ${done}명, 확인 대기 ${w}명, 수정 요청 ${r}명, 미제출 ${no}명"><div style="flex:${done};background:#0b5563"></div><div style="flex:${w};background:#5fa3b0"></div><div style="flex:${r};background:#e58a1f"></div><div style="flex:${no};background:#c3d0d4"></div></div>
     ${(L => L.length ? `<div class="askadm"><h2>선생님 수정 요청 <em>${L.length}건</em><span>잠긴 항목이라 선생님이 직접 못 고친 내용입니다</span></h2><div class="scroll"><table><tbody>${L.map(([p, k, a]) => `<tr><td><b>${esc(p.name)}</b></td><td>${ASKN[k]}</td><td class="askt">${esc(a.t)}</td><td class="sub small">${esc(a.at.slice(5, 16))}</td><td>${label[p.status] || p.status}</td><td class="n" style="white-space:nowrap"><button data-open="${p.id}">고치러 가기</button> <button class="main" data-askdone="${p.id}|${k}">처리 완료</button></td></tr>`).join('')}</tbody></table></div></div>` : '')(asks())}
+    ${(L => L.length ? `<div class="askadm"><h2>다교과 과목 수를 바로잡을 선생님 <em>${L.length}명</em><span>1학기·2학기 과목을 합쳐서 한 과목으로 다시 셉니다</span></h2><div class="scroll"><table><tbody>${L.map(([p, m]) => `<tr><td><b>${esc(p.name)}</b></td><td class="askt">${esc(preDiff({ k: 'm' }, p.entry, p.info.pre).t)}</td><td style="white-space:nowrap">${mOld(p.entry) ? `1학기 ${(Number(p.entry.m1) || 0) + 1}·2학기 ${(Number(p.entry.m2) || 0) + 1}` : Number(p.entry.m) + 1}과목 → <b>${m + 1}과목${m === 2 ? ' 이상' : ''}</b></td><td>${label[p.status]}</td></tr>`).join('')}</tbody></table></div><div class="row" style="padding:12px 16px"><button class="main" data-a="fixM">${L.length}명 한 번에 바로잡기</button><span class="sub small">누르면 점수가 바로 다시 계산되고 처리 기록에 남습니다.</span></div></div>` : '')(mFixL())}
     ${ck.length ? `<div class="msg"><b>확인해 볼 내용 ${ck.length}건</b>${ck.map(x => '<br>' + esc(x)).join('')}</div>` : ''}
     <div class="row" style="gap:8px">${[['', '전체'], ['제출', '확인 대기'], ['수정요청', '수정 요청'], ['no', '미제출'], ['완료', '확인 완료']].map(([k, t]) => `<button class="tab" data-filter="${k}" aria-pressed="${filter === k}">${t} ${groups[k].length}</button>`).join('')}</div>
     <div class="card scroll"><table><thead><tr><th>이름</th><th>구분</th><th>보직</th>${AREA.map(a => `<th class="n">${a}</th>`).join('')}<th class="n">총점</th><th>상태</th></tr></thead><tbody>${groups[filter].map(p => { const s = sc(p), v = p.status !== '미제출' && p.status !== '작성중'; return `<tr class="go" data-open="${p.id}"><td><button data-open="${p.id}" style="border:0;background:none;padding:0;min-height:28px">${esc(p.name)}</button></td><td>${p.kind}</td><td>${esc(jobText(p.entry) || '–')}</td>${s.area.map(x => `<td class="n">${v ? fmt(x) : '–'}</td>`).join('')}<td class="n b">${v ? fmt(s.total) : '–'}</td><td>${stat(p)}${(n => n ? ` <span class="chgtag">고친 항목 ${n}</span>` : '')(changedList(p.entry, p.info.pre, cfg).length)}</td></tr>`; }).join('')}</tbody></table></div>`;
@@ -247,6 +249,7 @@ function attSaveNow(msg, strict) {
 const ACT2 = {
   trGo: () => { const m = trRows().ok, items = m.map(x => ({ id: x.p.id, h: x.h, n: x.n, list: x.list })); once(async () => { let d; try { d = await api('adminTraining', { items, range: tc.range, base: tc.base, src: { file: tc.file, base: tc.base, made: tc.made, range: tc.range, list: tc.list, other: tc.other } }, token); } catch (x) { if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 연수 자료를 넣을 수 있습니다.'); throw x; } tc = null; take(d); toast(`연수 시간을 ${d.done}명에게 넣었습니다.${d.keep ? ` 이미 제출한 ${d.keep}명은 바꾸지 않고 비교만 합니다.` : ''}`); }); },
   trSave: () => { const h = $('#trH').value.trim(), why = $('#trW').value.trim(); if (h === '' || isNaN(Number(h))) return toast('인정 시간을 숫자로 적어 주세요.', true); if (!why) return toast('사유를 적어 주세요. 예: 12월 15일 이수증 제출', true); once(async () => { take(await api('adminTrain', { id: cur, rev: person().rev, h: Number(h), why }, token)); toast('직무연수 시간을 고쳤습니다.'); }); },
+  fixM: () => { const n = mFixL().length; if (confirm(`제출한 선생님 ${n}명의 다교과 과목 수를 1년 기준으로 바로잡을까요?\n점수가 바로 다시 계산됩니다.`)) once(async () => { const d = await api('adminFixM', {}, token); take(d); toast(`${d.done}명을 바로잡았습니다.`); }); },
   vwClose: () => { if (vw) URL.revokeObjectURL(vw.url); vw = null; draw(); },
   vwOpen: () => { if (vw) window.open(vw.url, '_blank'); },
   vwDown: () => { if (!vw) return; const a = document.createElement('a'); a.href = vw.url; a.download = vw.n; a.click(); },
@@ -397,7 +400,7 @@ function stripPages() {
   let out = ''; for (let i = 0; i < list.length; i += 3) out += `<div class="b4">${list.slice(i, i + 3).map(strip).join('')}</div>`;
   return out;
 }
-const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-24', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
+const openTest = reset => { const w = window.open('', '_blank'); once(async () => { try { const d = await api('adminTest', { reset }, token); if (w) { w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-25', location.href).href; } else toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.'); flags = {}; logs = null; take(d.list); } catch (x) { if (w) w.close(); throw x; } }); };
 let tt = null;
 const TT_OFF = /^(진독|진논|논술|창공|환경)/, ttBase = s => s.split('|')[0], ttName = s => (ttMine[ttBase(s)] || TT_NAME[ttBase(s)] || ttBase(s)) + (s.includes('|') ? '(3학년)' : '');
 const TT_NAME = { 심국: '심화국어', 언매: '언어와 매체', 화작: '화법과 작문', 확통: '확률과 통계', 미적: '미적분', 수탐: '수학과제 탐구', 영독: '영어 독해와 작문', 영미: '영미 문학 읽기', 영문: '영어권 문화', 사문: '사회·문화', 윤사: '윤리와 사상', 현윤: '현대사회와 윤리', 법사: '법과 사회', 세지: '세계지리', 여지: '여행지리', 도시: '도시의 미래 탐구', 세계: '세계사', 동아: '동아시아 역사 기행', 국사: '한국사', 사탐: '사회문제 탐구', 과실: '과학탐구실험', 생과: '생활과 과학', 물질: '물질과 에너지', 역학: '역학과 에너지', 물리: '물리학', 물리Ⅱ: '물리학Ⅱ', 생명: '생명과학', 생명Ⅱ: '생명과학Ⅱ', 지구: '지구과학', 지구Ⅱ: '지구과학Ⅱ', 일어: '일본어', 일회: '일본어 회화', 중회: '중국어 회화' };
@@ -859,7 +862,7 @@ const openWrite = id => {
   if (p.pin === '사용중' && !confirm(p.name + ' 선생님은 직접 로그인해서 쓰고 있습니다. 그래도 대신 작성할까요?')) return;
   if (demo) return toast('가상 자료로 미리 보는 중에는 대신 작성할 수 없습니다.');
   const w = window.open('', '_blank'); if (!w) return toast('팝업이 막혀 있습니다. 이 사이트의 팝업을 허용해 주세요.');
-  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-24', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
+  once(async () => { try { const d = await api('adminWrite', { id }, token); w.sessionStorage.setItem('bonusT', d.token); w.location.href = new URL('index.html?v=1211-25', location.href).href; wrote = true; } catch (x) { w.close(); if (x.message === '알 수 없는 요청입니다.') throw new Error('Code.gs를 새 버전으로 바꾸고 다시 배포해야 대신 작성을 쓸 수 있습니다.'); throw x; } });
 };
 addEventListener('focus', () => { if (wrote && token && !demo && !busy && ['home', 'review'].includes(tab)) once(() => call('adminList')); });
 const makePins = ids => once(async () => { const d = await api('adminPins', { ids }, token); pins = d.pins; take(d.list); scrollTo(0, 0); });

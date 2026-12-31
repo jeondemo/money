@@ -137,7 +137,7 @@ function trFix0(e, info) { const h = trHours(info); if (h !== null) e.tr = trBan
 function preDiff(r, e, pre) {
   if (r.k === 'tr') return '';
   if (pre && r.k === 'club' && pre.club !== undefined) return { t: '현황표 ' + (pre.club || '담당 없음'), bad: !!e.club && (e.club === '없음') !== !pre.club };
-  if (pre && r.k === 'm') { const u = preNames(pre); if (!u) return ''; const m = preM(pre); return { t: '1년 : ' + (u.join(', ') || '없음') + ' (' + u.length + '과목)', v: m, bad: e.m !== undefined && e.m !== '' && Number(e.m) !== m }; }
+  if (pre && r.k === 'm') { const u = preNames(pre); if (!u) return ''; const m = preM(pre); const n = preN(pre), a = semNames(pre.s1).join(', '), b = semNames(pre.s2).join(', '); return { t: (a && b && a !== b ? '1학기 ' + a + ' / 2학기 ' + b + ' → 1년 ' + n + '과목' : '1년 : ' + (u.join(', ') || '없음') + ' (' + n + '과목)'), v: m, bad: e.m !== undefined && e.m !== '' && Number(e.m) !== m }; }
   if (!pre || !/^[hc][12]$/.test(r.k) || pre[r.k] === undefined) return '';
   return { t: '시간표 ' + showVal(r, pre[r.k]), bad: e[r.k] !== undefined && e[r.k] !== '' && Number(e[r.k]) !== pre[r.k] };
 }
@@ -146,7 +146,15 @@ function preNames(pre) {
   const u = []; [pre.s1, pre.s2].forEach(t => String(t || '').split(', ').forEach(n => { if (n && !u.includes(n)) u.push(n); }));
   return u;
 }
-function preM(pre) { const u = preNames(pre); return u ? Math.max(0, Math.min(2, u.length - 1)) : undefined; }
+function semNames(t) { return [...new Set(String(t || '').split(', ').filter(Boolean))]; }
+function preN(pre) { return Math.max(semNames(pre.s1).length, semNames(pre.s2).length); }
+function preM(pre) { return preNames(pre) ? Math.max(0, Math.min(2, preN(pre) - 1)) : undefined; }
+function mFix(e, pre) {
+  const u = preNames(pre); if (!u) return null;
+  const n = preM(pre), was = Math.max(0, Math.min(2, u.length - 1));
+  if (mOld(e)) return Number(e.m1 || 0) === Number(pre.m1 || 0) && Number(e.m2 || 0) === Number(pre.m2 || 0) ? n : null;
+  return e.m !== undefined && e.m !== '' && Number(e.m) === was && was !== n ? n : null;
+}
 function mOld(e) { return (e.m === undefined || e.m === '') && (e.m1 !== undefined || e.m2 !== undefined); }
 function mNow(e) { return e.m !== undefined && e.m !== '' ? Number(e.m) : mOld(e) ? Math.max(Number(e.m1) || 0, Number(e.m2) || 0) : 0; }
 function changedList(e, pre, cfg) {
@@ -220,4 +228,4 @@ async function api(action, data, token) {
   if (!r.ok) { const e = new Error(r.error); e.code = r.code; throw e; }
   return r.data;
 }
-if (typeof module !== 'undefined') module.exports = { norm, quota, DEFAULT_CFG, score, rank, rowsFor, missing, blank, oneSem, trHours, trBand, trFix, changedList, attRate, attBand, jobPlan, jobText2, LEAD_DEF, preM, preDiff, mOld, mNow };
+if (typeof module !== 'undefined') module.exports = { norm, quota, DEFAULT_CFG, score, rank, rowsFor, missing, blank, oneSem, trHours, trBand, trFix, changedList, attRate, attBand, jobPlan, jobText2, LEAD_DEF, preM, preDiff, mOld, mNow, mFix };
